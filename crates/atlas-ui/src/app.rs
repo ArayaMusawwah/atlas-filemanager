@@ -28,6 +28,7 @@ pub mod ops;
 pub mod pane_ops;
 pub mod profiles;
 mod startup;
+pub(crate) use startup::PreloadedStartup;
 pub mod theme;
 pub(crate) mod vault;
 

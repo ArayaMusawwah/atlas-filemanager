@@ -45,6 +45,8 @@ const DEDUPE_VERBS: &[&str] = &[
     "pastelink",
     "refresh",
     "open",
+    "eject",
+    "format",
 ];
 
 fn redundant_verb(verb: Option<&str>) -> bool {

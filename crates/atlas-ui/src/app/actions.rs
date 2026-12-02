@@ -6,6 +6,14 @@ use atlas_model::settings::ViewMode;
 use std::path::PathBuf;
 use std::time::Instant;
 
+fn goto_prefill_for_dir(dir: &std::path::Path) -> String {
+    let mut text = dir.display().to_string();
+    if !text.ends_with(std::path::MAIN_SEPARATOR) {
+        text.push(std::path::MAIN_SEPARATOR);
+    }
+    text
+}
+
 impl App {
     pub(crate) fn open_location_finder_or_editor(&mut self) {
         let tile = self.state.focused_tile;
@@ -17,7 +25,7 @@ impl App {
                 tab.path_edit.editing = false;
                 tab.path_edit.focus = false;
             }
-            self.goto_prefill = Some(format!("{}{}", dir.display(), std::path::MAIN_SEPARATOR));
+            self.goto_prefill = Some(goto_prefill_for_dir(&dir));
             self.process_actions(vec![Action::OpenGotoBar]);
         } else {
             self.process_actions(vec![Action::EditLocation(tile)]);
@@ -161,6 +169,7 @@ impl App {
                     // legacy per-tab flag made it vanish when focus moved.
                     let show = !self.preview_visible_for_focused();
                     self.state.settings.show_inspector = show;
+                    self.state.profiles.active_mut().workspace.show_inspector = show;
                     // Every pane chrome shows the panel toggle state.
                     self.dirty_panes.extend(self.state.all_pane_tile_ids());
                     self.state
@@ -175,6 +184,7 @@ impl App {
                             self.state.clear_preview(tile);
                         }
                     }
+                    atlas_core::util::config::save_profiles(&self.state.profiles);
                     atlas_core::util::config::save_settings(&self.state.settings);
                 }
                 Action::ToggleVimMode => {
@@ -1364,9 +1374,17 @@ impl App {
                     self.spawn_terminal(&dir);
                 }
                 Action::Paste { dest } => {
+                    // Explicit local folder targets (e.g., right-clicking a sidebar folder
+                    // or drive root while a remote tab is focused) paste locally instead
+                    // of diverting to the focused remote tab.
+                    let explicit_local_target = !dest.as_os_str().is_empty() && dest.is_dir();
                     #[cfg(feature = "provider-host")]
                     {
-                        let remote_dest = self.focused_remote_tab();
+                        let remote_dest = if explicit_local_target {
+                            None
+                        } else {
+                            self.focused_remote_tab()
+                        };
                         let clipboard_remote = self
                             .state
                             .ops
@@ -2342,5 +2360,28 @@ pub(crate) fn spawn_terminal(dir: &std::path::Path) {
             .arg("Terminal")
             .arg(dir)
             .spawn();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::goto_prefill_for_dir;
+    use std::path::Path;
+
+    #[test]
+    fn goto_prefill_appends_single_separator() {
+        let sep = std::path::MAIN_SEPARATOR;
+        let dir = Path::new("alpha").join("beta");
+        assert_eq!(
+            goto_prefill_for_dir(&dir),
+            format!("{}{}", dir.display(), sep)
+        );
+    }
+
+    #[test]
+    fn goto_prefill_does_not_double_existing_trailing_separator() {
+        let sep = std::path::MAIN_SEPARATOR;
+        let raw = format!("root{sep}");
+        assert_eq!(goto_prefill_for_dir(Path::new(&raw)), raw);
     }
 }

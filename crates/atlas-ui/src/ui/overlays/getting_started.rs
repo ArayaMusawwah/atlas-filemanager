@@ -605,8 +605,7 @@ impl App {
             border,
             move |cx| {
                 inspector_view.update(cx, |this, cx| {
-                    this.state.settings.show_inspector = !this.state.settings.show_inspector;
-                    atlas_core::util::config::save_settings(&this.state.settings);
+                    this.process_actions([Action::ToggleInspector]);
                     cx.notify();
                 });
             },

@@ -21,8 +21,8 @@ use windows::Win32::System::Com::{
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Shell::Common::ITEMIDLIST;
 use windows::Win32::UI::Shell::{
-    IContextMenu, IContextMenu2, IContextMenu3, IShellFolder, SHBindToObject, SHParseDisplayName,
-    CMF_NORMAL, CMINVOKECOMMANDINFOEX,
+    IContextMenu, IContextMenu2, IContextMenu3, IShellFolder, SHBindToObject, SHBindToParent,
+    SHParseDisplayName, CMF_NORMAL, CMINVOKECOMMANDINFOEX,
 };
 use windows::Win32::UI::WindowsAndMessaging::HWND_MESSAGE;
 use windows::Win32::UI::WindowsAndMessaging::{
@@ -274,13 +274,18 @@ unsafe fn build_menu(
     if paths.is_empty() {
         return None;
     }
-    let parent = paths[0].parent()?;
-    // All paths must share this parent (the caller groups them).
-    if paths.iter().any(|p| p.parent() != Some(parent)) {
-        return None;
-    }
-
-    let icm = acquire_context_menu(hwnd, parent, paths).ok()?;
+    let icm = if paths.len() == 1 && paths[0].parent().is_none() {
+        // Drive roots (e.g. `E:\`) have no filesystem parent; bind through
+        // `SHBindToParent` (Computer / This PC) to obtain native drive verbs.
+        acquire_drive_context_menu(hwnd, &paths[0]).ok()?
+    } else {
+        let parent = paths[0].parent()?;
+        // All paths must share this parent (the caller groups them).
+        if paths.iter().any(|p| p.parent() != Some(parent)) {
+            return None;
+        }
+        acquire_context_menu(hwnd, parent, paths).ok()?
+    };
     let icm2 = icm.cast::<IContextMenu2>().ok();
     let icm3 = icm.cast::<IContextMenu3>().ok();
 
@@ -305,6 +310,37 @@ unsafe fn build_menu(
         },
         items,
     ))
+}
+
+/// `SHParseDisplayName(drive_root)` → `SHBindToParent` (`This PC`) →
+/// `GetUIObjectOf(IContextMenu)` so drive roots surface native Windows verbs
+/// (BitLocker, Defender Scan, Rename, etc.).
+unsafe fn acquire_drive_context_menu(
+    hwnd: HWND,
+    drive_root: &Path,
+) -> windows::core::Result<IContextMenu> {
+    let root_wide = to_wide(drive_root.as_os_str());
+    let mut full_pidl: *mut ITEMIDLIST = std::ptr::null_mut();
+    SHParseDisplayName(
+        PCWSTR(root_wide.as_ptr()),
+        None,
+        &mut full_pidl,
+        0,
+        None,
+    )?;
+    let mut child_pidl: *mut ITEMIDLIST = std::ptr::null_mut();
+    let parent_res: windows::core::Result<IShellFolder> =
+        SHBindToParent(full_pidl, Some(&mut child_pidl));
+    let icm = match parent_res {
+        Ok(folder) if !child_pidl.is_null() => {
+            let apidl = [child_pidl as *const ITEMIDLIST];
+            folder.GetUIObjectOf(hwnd, &apidl, None)
+        }
+        Ok(_) => Err(windows::core::Error::from_win32()),
+        Err(err) => Err(err),
+    };
+    CoTaskMemFree(Some(full_pidl as *const c_void));
+    icm
 }
 
 /// `SHParseDisplayName(parent)` → `IShellFolder`, parse each child name relative

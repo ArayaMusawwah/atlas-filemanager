@@ -1521,6 +1521,11 @@ fn remote_to_file_entry(e: RemoteEntry) -> FileEntry {
 #[cfg(windows)]
 fn is_windows_fuse_mount_error(error: &str) -> bool {
     let lower = error.to_ascii_lowercase();
+    // rclone prefixes every mount failure with "failed to mount FUSE fs";
+    // mount-point problems are Atlas's to fix, not a missing WinFsp.
+    if lower.contains("mountpoint") || lower.contains("mount point") {
+        return false;
+    }
     lower.contains("fuse")
         || lower.contains("winfsp")
         || lower.contains("cgofuse")
@@ -1538,5 +1543,8 @@ mod tests {
         ));
         assert!(is_windows_fuse_mount_error("WinFsp is not installed"));
         assert!(!is_windows_fuse_mount_error("oauth token expired"));
+        assert!(!is_windows_fuse_mount_error(
+            r"failed to mount FUSE fs: mountpoint path already exists: C:\mounts\drive"
+        ));
     }
 }

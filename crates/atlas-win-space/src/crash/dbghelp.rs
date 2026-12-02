@@ -89,9 +89,14 @@ pub(super) fn load() -> io::Result<()> {
         );
         let options = resolve!("SymSetOptions", unsafe extern "system" fn(u32) -> u32);
         // Use local PDBs only; an exception must never wait for symbol servers
-        // or display DbgHelp's error dialogs.
+        // or display DbgHelp's error dialogs. Defer module/PDB symbol loads
+        // until a fault actually walks the stack so startup stays fast.
         options(
-            SYMOPT_LOAD_LINES | SYMOPT_UNDNAME | SYMOPT_FAIL_CRITICAL_ERRORS | SYMOPT_NO_PROMPTS,
+            SYMOPT_DEFERRED_LOADS
+                | SYMOPT_LOAD_LINES
+                | SYMOPT_UNDNAME
+                | SYMOPT_FAIL_CRITICAL_ERRORS
+                | SYMOPT_NO_PROMPTS,
         );
         let search = std::env::current_exe()
             .ok()
@@ -100,7 +105,7 @@ pub(super) fn load() -> io::Result<()> {
         initialize(
             GetCurrentProcess(),
             search.as_ref().map_or(null(), |p| p.as_ptr()),
-            1,
+            0,
         );
         let _ = API.set(functions);
     }

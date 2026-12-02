@@ -163,6 +163,10 @@ pub(crate) struct CtxMenuState {
 #[derive(Clone, Copy, PartialEq)]
 enum AtlasCmd {
     DiskCleanup,
+    #[cfg(windows)]
+    EjectDrive,
+    #[cfg(windows)]
+    FormatDrive,
     ProtectFolder,
     UnlockFolder,
     Convert,
@@ -188,6 +192,10 @@ impl AtlasCmd {
     fn label(self) -> String {
         match self {
             Self::DiskCleanup => rust_i18n::t!("cleanup_open").to_string(),
+            #[cfg(windows)]
+            Self::EjectDrive => rust_i18n::t!("ctx_eject_drive").to_string(),
+            #[cfg(windows)]
+            Self::FormatDrive => rust_i18n::t!("ctx_format_drive").to_string(),
             Self::ProtectFolder => rust_i18n::t!("vault_context_protect").to_string(),
             Self::UnlockFolder => rust_i18n::t!("vault_context_unlock").to_string(),
             Self::Convert => rust_i18n::t!("convert_title").to_string(),
@@ -212,6 +220,10 @@ impl AtlasCmd {
     fn icon(self) -> Option<AtlasIcon> {
         match self {
             Self::DiskCleanup => Some(AtlasIcon::HardDrive),
+            #[cfg(windows)]
+            Self::EjectDrive => Some(AtlasIcon::Usb),
+            #[cfg(windows)]
+            Self::FormatDrive => Some(AtlasIcon::HardDrive),
             Self::ProtectFolder | Self::UnlockFolder => Some(AtlasIcon::Lock),
             Self::Convert => Some(AtlasIcon::ArrowClockwise),
             Self::Open => Some(AtlasIcon::Eye),
@@ -236,6 +248,10 @@ impl AtlasCmd {
     fn command_id(self) -> &'static str {
         match self {
             Self::DiskCleanup => "disk.cleanup",
+            #[cfg(windows)]
+            Self::EjectDrive => "drive.eject",
+            #[cfg(windows)]
+            Self::FormatDrive => "drive.format",
             Self::ProtectFolder => "vault.protect",
             Self::UnlockFolder => "vault.unlock",
             Self::Convert => "files.convert",
@@ -456,13 +472,17 @@ impl App {
         // Physical screen pixels for the eventual native invoke.
         let screen_pt = cursor_screen_pos();
 
-        // Same-parent grouping: the native shell menu needs one parent folder.
-        // If the selection spans parents we still show Atlas items (native empty).
+        // Same-parent grouping: the native shell menu needs one parent folder,
+        // except a single Windows drive root (e.g. `E:\`) which binds via
+        // `SHBindToParent` (`This PC`) in the shell-menu worker.
         let same_parent = paths
             .first()
             .and_then(|p| p.parent())
             .map(|p0| paths.iter().all(|p| p.parent() == Some(p0)))
-            .unwrap_or(false);
+            .unwrap_or(false)
+            || (cfg!(windows)
+                && paths.len() == 1
+                && atlas_core::cleanup::is_drive_root(&paths[0]));
 
         let is_recycle_bin = self
             .state
@@ -782,21 +802,49 @@ impl App {
         // ordinary folder, so it keeps the folder actions and gains Disk cleanup.
         let drive_root = cfg!(windows) && volume_root;
         if drive_root {
-            atlas_items = vec![
+            let mut items = vec![
                 (AtlasCmd::Open, false),
-                (AtlasCmd::DiskCleanup, true),
-                (AtlasCmd::Properties, false),
+                (AtlasCmd::Paste, true),
+                (AtlasCmd::DiskCleanup, false),
             ];
+            #[cfg(windows)]
+            {
+                let caps = atlas_win_space::drive_ops::drive_capabilities(&state.paths[0]);
+                if caps.can_eject {
+                    items.push((AtlasCmd::EjectDrive, false));
+                }
+                if caps.can_format {
+                    items.push((AtlasCmd::FormatDrive, true));
+                } else if let Some(last) = items.last_mut() {
+                    last.1 = true;
+                }
+            }
+            items.push((AtlasCmd::Properties, false));
+            atlas_items = items;
         }
         if !state.background && !is_recycle_bin && !drive_root {
+            let single_dir = state.paths.len() == 1 && state.paths[0].is_dir();
+            if !single_dir {
+                atlas_items.retain(|(cmd, _)| {
+                    !matches!(cmd, AtlasCmd::Paste) && {
+                        #[cfg(windows)]
+                        {
+                            !matches!(cmd, AtlasCmd::PasteShortcut)
+                        }
+                        #[cfg(not(windows))]
+                        {
+                            true
+                        }
+                    }
+                });
+            }
             if state
                 .paths
                 .iter()
                 .any(|p| atlas_core::vault::is_private_path(p))
             {
                 atlas_items = vec![(AtlasCmd::UnlockFolder, false)];
-            } else if state.paths.len() == 1
-                && state.paths[0].is_dir()
+            } else if single_dir
                 && self
                     .state
                     .active_tab_data()
@@ -1610,6 +1658,60 @@ impl App {
                     self.open_disk_cleanup(path.clone(), cx);
                 }
             }
+            #[cfg(windows)]
+            AtlasCmd::EjectDrive => {
+                if let [path] = menu_paths.as_slice() {
+                    let drive_path = path.clone();
+                    let drive_label = drive_path.display().to_string();
+                    // Navigate any tabs currently inside this drive away so Atlas
+                    // closes its ReadDirectoryChangesW handles before locking/dismounting.
+                    let fallback_dir = dirs::home_dir().unwrap_or_else(|| PathBuf::from(r"C:\"));
+                    let tabs_on_drive: Vec<_> = self
+                        .state
+                        .all_pane_tile_ids()
+                        .into_iter()
+                        .filter(|&tile| {
+                            self.tab_data_for(tile)
+                                .and_then(|t| t.location.fs_dir())
+                                .is_some_and(|p| p.starts_with(&drive_path))
+                        })
+                        .collect();
+                    for tile in tabs_on_drive {
+                        self.navigate(tile, fallback_dir.clone());
+                    }
+                    cx.spawn(async move |this, cx| {
+                        let res = cx
+                            .background_executor()
+                            .spawn(async move {
+                                atlas_win_space::drive_ops::eject_drive(&drive_path)
+                            })
+                            .await;
+                        let _ = this.update(cx, |app, cx| {
+                            match res {
+                                Ok(()) => {
+                                    atlas_core::fs::mounts::warm_drives(crate::ui_wake::wake);
+                                    app.toast_info(
+                                        rust_i18n::t!("toast_drive_ejected", drive = drive_label)
+                                            .into_owned(),
+                                    );
+                                }
+                                Err(err) => app.toast_error(err),
+                            }
+                            cx.notify();
+                        });
+                    })
+                    .detach();
+                }
+            }
+            #[cfg(windows)]
+            AtlasCmd::FormatDrive => {
+                if let [path] = menu_paths.as_slice() {
+                    let owner = self.hwnd.unwrap_or(0);
+                    if let Err(err) = atlas_win_space::drive_ops::format_drive(owner, path) {
+                        self.toast_error(err);
+                    }
+                }
+            }
             AtlasCmd::ProtectFolder => {
                 if let [path] = menu_paths.as_slice() {
                     self.request_vault(path.clone(), crate::app::vault::Phase::Create);
@@ -1667,16 +1769,30 @@ impl App {
                 }
             }
             AtlasCmd::Paste => {
-                if let Some(dest) = self
-                    .state
-                    .active_tab_data()
-                    .and_then(|t| t.location.fs_dir().map(|p| p.to_path_buf()))
-                {
+                let dest = match menu_paths.as_slice() {
+                    [single] if single.is_dir() => Some(single.clone()),
+                    _ => self
+                        .state
+                        .active_tab_data()
+                        .and_then(|t| t.location.fs_dir().map(|p| p.to_path_buf())),
+                };
+                if let Some(dest) = dest {
                     self.process_actions(vec![Action::Paste { dest }]);
                 }
             }
             #[cfg(windows)]
-            AtlasCmd::PasteShortcut => self.paste_shortcuts_focused(),
+            AtlasCmd::PasteShortcut => {
+                let dest = match menu_paths.as_slice() {
+                    [single] if single.is_dir() => Some(single.clone()),
+                    _ => self
+                        .state
+                        .active_tab_data()
+                        .and_then(|t| t.location.fs_dir().map(|p| p.to_path_buf())),
+                };
+                if let Some(dest) = dest {
+                    self.paste_shortcuts_to(dest);
+                }
+            }
             AtlasCmd::Trash | AtlasCmd::DeletePerm => {
                 if is_archive {
                     self.toast_error(rust_i18n::t!("root_delete_archive_error").into());
@@ -1994,6 +2110,7 @@ enum PropertiesRequest {
     Path(PathBuf),
     Multi(Vec<PathBuf>),
     ThisPc,
+    RecycleBin,
 }
 
 /// Queue a Properties sheet on a dedicated STA thread with its own perpetual
@@ -2027,6 +2144,9 @@ fn queue_properties(request: PropertiesRequest) {
                             Ok(PropertiesRequest::Multi(paths)) => multi_properties(&paths),
                             Ok(PropertiesRequest::ThisPc) => {
                                 shell_properties_raw("::{20D04FE0-3AEA-1069-A2D8-08002B30309D}");
+                            }
+                            Ok(PropertiesRequest::RecycleBin) => {
+                                shell_properties_raw("::{645FF040-5081-101B-9F08-00AA002F954E}");
                             }
                             Err(TryRecvError::Empty) => break,
                             Err(TryRecvError::Disconnected) => return,
@@ -2113,6 +2233,12 @@ pub(crate) fn show_properties(path: &std::path::Path) {
 pub(crate) fn show_this_pc_properties() {
     #[cfg(windows)]
     queue_properties(PropertiesRequest::ThisPc);
+}
+
+/// Open the native shell Properties dialog for the Recycle Bin.
+pub(crate) fn show_recycle_bin_properties() {
+    #[cfg(windows)]
+    queue_properties(PropertiesRequest::RecycleBin);
 }
 
 /// Open the combined native Properties dialog for several paths at once.

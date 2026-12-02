@@ -57,13 +57,16 @@ impl MillerColumn {
             .map(|entry| entry.path().clone());
         self.entries = entries;
         self.visibility = None;
-        self.selection.selected = self
-            .entries
-            .iter()
-            .enumerate()
-            .filter(|(_, entry)| selected.contains(&entry.path()))
-            .map(|(idx, _)| idx)
-            .collect();
+        self.selection.selected = if selected.is_empty() {
+            HashSet::new()
+        } else {
+            self.entries
+                .iter()
+                .enumerate()
+                .filter(|(_, entry)| selected.contains(&entry.path()))
+                .map(|(idx, _)| idx)
+                .collect()
+        };
         self.selection.keyboard_cursor =
             cursor.and_then(|path| self.entries.iter().position(|entry| entry.path() == path));
         self.selection.selection_anchor = self.selection.keyboard_cursor;
@@ -589,6 +592,81 @@ impl TabState {
         {
             mutate(self);
             self.selection.last_pointer_click = None;
+            return;
+        }
+        // Flat-listing fast path: when only a small number of items are selected
+        // in a large directory, avoid allocating O(N) `PathBuf`s and a huge
+        // HashMap on the UI thread — resolve only the referenced paths and
+        // filter the post-mutation scan by zero-alloc `entry.name()` first.
+        if !tree && self.selection.selected.len() <= 64 {
+            let mut old_by_idx: std::collections::HashMap<usize, std::path::PathBuf> =
+                std::collections::HashMap::with_capacity(self.selection.selected.len() + 3);
+            let mut record = |idx: usize| {
+                old_by_idx.entry(idx).or_insert_with(|| {
+                    self.entries
+                        .get(idx)
+                        .map(|entry| rename(entry.path()))
+                        .unwrap_or_default()
+                });
+            };
+            for &idx in &self.selection.selected {
+                record(idx);
+            }
+            if let Some(idx) = self.selection.keyboard_cursor {
+                record(idx);
+            }
+            if let Some(idx) = self.selection.selection_anchor {
+                record(idx);
+            }
+            if let Some(idx) = self.selection.last_clicked_index {
+                record(idx);
+            }
+            old_by_idx.retain(|_, p| !p.as_os_str().is_empty());
+
+            let selection = self.selection.clone();
+            mutate(self);
+
+            let unique_wanted: std::collections::HashSet<&std::path::Path> =
+                old_by_idx.values().map(std::path::PathBuf::as_path).collect();
+            let all_have_file_name = unique_wanted.iter().all(|p| p.file_name().is_some());
+            let wanted_names: std::collections::HashSet<&std::ffi::OsStr> = if all_have_file_name
+            {
+                unique_wanted
+                    .iter()
+                    .filter_map(|p| p.file_name())
+                    .collect()
+            } else {
+                std::collections::HashSet::new()
+            };
+            let mut new_pos: std::collections::HashMap<std::path::PathBuf, usize> =
+                std::collections::HashMap::with_capacity(unique_wanted.len());
+            if !unique_wanted.is_empty() {
+                for (i, entry) in self.entries.iter().enumerate() {
+                    if !all_have_file_name
+                        || wanted_names.contains(std::ffi::OsStr::new(&*entry.name))
+                    {
+                        let path = entry.path();
+                        if unique_wanted.contains(path.as_path()) {
+                            new_pos.insert(path, i);
+                            if new_pos.len() == unique_wanted.len() {
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+            let exact = |idx: usize| -> Option<usize> {
+                old_by_idx.get(&idx).and_then(|p| new_pos.get(p).copied())
+            };
+            let cursor = selection.keyboard_cursor.and_then(exact);
+            self.selection = SelectionState {
+                selected: selection.selected.iter().filter_map(|&idx| exact(idx)).collect(),
+                keyboard_cursor: cursor,
+                selection_anchor: selection.selection_anchor.and_then(exact).or(cursor),
+                last_clicked_index: selection.last_clicked_index.and_then(exact).or(cursor),
+                scroll_to_selected: selection.scroll_to_selected,
+                last_pointer_click: None,
+            };
             return;
         }
         let before: Vec<_> = self.selection_paths(tree).into_iter().map(rename).collect();

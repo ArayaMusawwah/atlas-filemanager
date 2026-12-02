@@ -5,7 +5,7 @@ use std::{
 };
 
 use anyhow::{Context, Result};
-use collections::HashMap;
+use collections::{HashMap, HashSet};
 use gpui_render::shaders::emoji_rasterization::GlyphLayerTextureParams;
 use gpui_util::{ResultExt, maybe};
 use parking_lot::{RwLock, RwLockUpgradableReadGuard};
@@ -77,6 +77,7 @@ struct DirectWriteState {
     custom_font_collection: IDWriteFontCollection1,
     fonts: Vec<FontInfo>,
     font_to_font_id: HashMap<Font, FontId>,
+    missing_fonts: HashSet<Font>,
     font_info_cache: HashMap<usize, FontId>,
     /// Keeps every face whose address is a `font_info_cache` key alive, so DirectWrite
     /// cannot recycle that address for a different face (stale key => wrong glyphs).
@@ -192,7 +193,7 @@ impl DirectWriteTextSystem {
             let mut result = None;
             components
                 .factory
-                .GetSystemFontCollection(false, &mut result, true)?;
+                .GetSystemFontCollection(false, &mut result, false)?;
             result.context("Failed to get system font collection")?
         };
         let custom_font_set = unsafe { components.builder.CreateFontSet()? };
@@ -210,6 +211,7 @@ impl DirectWriteTextSystem {
                 custom_font_collection,
                 fonts: Vec::new(),
                 font_to_font_id: HashMap::default(),
+                missing_fonts: HashSet::default(),
                 font_info_cache: HashMap::default(),
                 font_face_keepalive: Vec::new(),
                 layout_line_scratch: Vec::new(),
@@ -325,23 +327,16 @@ impl DirectWriteState {
             Some(font_id)
         };
 
-        let mut font_id = select_font(self, font);
-        if font_id.is_none() {
-            // try updating system fonts and reselect
-            let mut collection = None;
-            let font_collection_updated = unsafe {
-                components
-                    .factory
-                    .GetSystemFontCollection(false, &mut collection, true)
-            }
-            .log_err()
-            .is_some();
-            if font_collection_updated && let Some(collection) = collection {
-                self.system_font_collection = collection;
-            }
-            font_id = select_font(self, font);
+        if self.missing_fonts.contains(font) {
+            return None;
+        }
+        // Avoid calling `GetSystemFontCollection(..., checkForUpdates = true)`
+        // synchronously on a missing font name (e.g. "Segoe UI Variable" on
+        // systems without it), which stalls Frame 1 layout by ~80-130 ms.
+        let Some(font_id) = select_font(self, font) else {
+            self.missing_fonts.insert(font.clone());
+            return None;
         };
-        let font_id = font_id?;
         self.font_to_font_id.insert(font.clone(), font_id);
         Some(font_id)
     }
@@ -383,6 +378,7 @@ impl DirectWriteState {
         // New custom faces take precedence over previously selected system faces.
         // Existing FontIds stay valid for shaped lines; future requests must reselect.
         self.font_to_font_id.clear();
+        self.missing_fonts.clear();
 
         Ok(())
     }

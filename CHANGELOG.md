@@ -5,6 +5,25 @@ Write user-facing release notes here. Release headings use
 
 ## [Unreleased]
 
+## [0.1.9] - 2026-12-02
+
+### Fixed
+
+- Windows: cloud drives set to mount automatically now mount at startup instead of falling back to browse mode with a "WinFsp missing or not working" notice on every launch.
+- Smooth wheel scrolling runs at the display's full frame rate right after launch; it no longer slowed down while the inspector showed a folder preview until a file was clicked.
+- Windows: adding a NAS or other SMB share takes the same `\\server\share` path, username and password as File Explorer's "Map network drive". Atlas connects through Windows (no rclone or WinFsp), keeps the sign-in in Credential Manager, lists the share under Network and explains failures in plain language (wrong password, unknown share, unreachable server).
+- SMB on Linux accepts `\\server\share` and `smb://server/share` in the Host field, and the Port field now suggests each protocol's real default (445 for SMB instead of 22).
+- Browse and Mount in the Add Cloud Drive dialog have tooltips explaining the difference.
+- The password field in the Add Cloud Drive dialog is masked.
+- Windows: opening a folder on a NAS or mapped network drive that is asleep, off or slow no longer freezes Atlas while Windows waits for the server.
+
+## [0.1.8] - 2026-11-26
+
+### Fixed
+
+- Right-clicking the Recycle Bin in the sidebar (expanded or collapsed) now opens a context menu with Open, Open in new tab, Empty Recycle Bin, and native Windows Recycle Bin Properties.
+- Pressing `Ctrl+L` (or clicking the address bar) now selects the pre-filled directory path automatically so it can be copied immediately with `Ctrl+C` or replaced by typing, without duplicating trailing separators on drive roots.
+
 ## [0.1.7] - 2026-11-24
 
 ### Fixed

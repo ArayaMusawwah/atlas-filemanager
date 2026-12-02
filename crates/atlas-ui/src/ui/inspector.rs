@@ -55,7 +55,7 @@ pub(crate) struct InspectorHost {
 }
 
 impl InspectorHost {
-    pub(crate) fn new(app: Entity<App>, cx: &mut Context<Self>) -> Self {
+    pub(crate) fn new(app: Entity<App>, initial_fp: u64, cx: &mut Context<Self>) -> Self {
         cx.observe(&app, |this: &mut Self, app, cx| {
             if this.is_rendering {
                 return;
@@ -72,7 +72,7 @@ impl InspectorHost {
         .detach();
         Self {
             app: app.downgrade(),
-            fingerprint: 0,
+            fingerprint: initial_fp,
             is_rendering: false,
         }
     }
@@ -82,13 +82,19 @@ impl Render for InspectorHost {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.is_rendering = true;
         let el = match self.app.upgrade() {
-            Some(app) => app.update(cx, |app, cx| {
-                app.pending_drag_hover_targets.retain(|target| {
-                    !matches!(target.id, crate::ui::drag_hover::DragHoverId::Inspector(_))
+            Some(app) => {
+                let (el, fp) = app.update(cx, |app, cx| {
+                    app.pending_drag_hover_targets.retain(|target| {
+                        !matches!(target.id, crate::ui::drag_hover::DragHoverId::Inspector(_))
+                    });
+                    crate::perf::count("render.inspector_body");
+                    let el = app.render_inspector(window, cx);
+                    let fp = preview_fingerprint(app);
+                    (el, fp)
                 });
-                crate::perf::count("render.inspector_body");
-                app.render_inspector(window, cx)
-            }),
+                self.fingerprint = fp;
+                el
+            }
             None => div().into_any_element(),
         };
         self.is_rendering = false;
@@ -332,7 +338,8 @@ impl App {
             return host.clone();
         }
         let app = cx.entity();
-        let host = cx.new(|cx| InspectorHost::new(app, cx));
+        let initial_fp = preview_fingerprint(self);
+        let host = cx.new(|cx| InspectorHost::new(app, initial_fp, cx));
         self.inspector_host = Some(host.clone());
         host
     }
@@ -2312,9 +2319,15 @@ impl App {
                 extension: e.extension.clone(),
             });
         }
-        // Only real thumbnails are shown; with none there is no hero at all.
+        // Only real thumbnails are shown; while media thumbnails are still
+        // loading, reserve the exact ring footprint so the stats and list do
+        // not jump downward by 236 px when the first thumbnail arrives.
         let hero = if ring_cards.is_empty() {
-            None
+            if media.is_empty() {
+                None
+            } else {
+                Some(div().w(px(236.)).h(px(236.)).mx_auto().into_any_element())
+            }
         } else {
             let key = container.clone().unwrap_or_default();
             let ring = crate::ui::dir_ring::ensure(&mut self.dir_ring, cx);

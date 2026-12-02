@@ -479,11 +479,10 @@ impl Render for App {
                 .to_pixels(window.rem_size());
         let center_content = {
             let _perf = crate::perf::span("app.render.center_dock");
-            // Re-assert pane focus every App frame (the dock now lives in its own
-            // `DockHost` view, which doesn't render on every App frame).
-            self.sync_pane_focus(window, cx);
             // Host the dock in its own view so split/resize animations
             // (`request_animation_frame`) re-render only the dock, not all of App.
+            // Focus is owned exclusively by `sync_overlay_focus` (avoiding focus
+            // ping-pong between untracked FilePanel handles and the App root).
             crate::ui::layout_region::layout_region(
                 "dock",
                 self.ensure_dock_host(cx).into_any_element(),
@@ -618,7 +617,7 @@ impl Render for App {
             window,
             cx,
             "atlas-preview-openness",
-            0.0,
+            preview_goal,
             preview_goal,
             gpui::spring(1100.0, 66.0, 1.0),
             self.state.settings.disable_animations
@@ -703,11 +702,13 @@ impl Render for App {
                 .w(px(inspector_width))
                 .flex_shrink_0()
                 .overflow_hidden()
-                // Keep preview content in a retained host. The App root
-                // still owns the panel shell/resize animation, but a pane
-                // split or unrelated App notification no longer rebuilds
-                // all preview rows and controls.
-                .child(self.ensure_inspector_host(cx).into_any_element());
+                // Keep preview content in a retained, cached host. The App root
+                // still owns the panel shell/resize animation, while unrelated
+                // App notifications reuse the retained preview render tree.
+                .child(
+                    gpui::AnyView::from(self.ensure_inspector_host(cx))
+                        .cached(gpui::StyleRefinement::default().size_full()),
+                );
             let panel = div()
                 .relative()
                 .h_full()

@@ -16,9 +16,66 @@ fn cached_attributes(metadata: Option<&std::fs::Metadata>) -> u32 {
     }
 }
 
+/// Zero-allocation ASCII fast-path for [`natural_cmp`]. Exact same ordering
+/// semantics as the Unicode path for ASCII filenames.
+#[inline]
+fn natural_cmp_ascii(a: &[u8], b: &[u8]) -> std::cmp::Ordering {
+    use std::cmp::Ordering;
+    let (mut i, mut j) = (0usize, 0usize);
+    while i < a.len() && j < b.len() {
+        let x = a[i];
+        let y = b[j];
+        if x.is_ascii_digit() && y.is_ascii_digit() {
+            let mut az = 0usize;
+            while i < a.len() && a[i] == b'0' {
+                i += 1;
+                az += 1;
+            }
+            let mut bz = 0usize;
+            while j < b.len() && b[j] == b'0' {
+                j += 1;
+                bz += 1;
+            }
+            let a_start = i;
+            let mut av = Some(0u64);
+            while i < a.len() && a[i].is_ascii_digit() {
+                av = av.and_then(|v| v.checked_mul(10)?.checked_add(u64::from(a[i] - b'0')));
+                i += 1;
+            }
+            let b_start = j;
+            let mut bv = Some(0u64);
+            while j < b.len() && b[j].is_ascii_digit() {
+                bv = bv.and_then(|v| v.checked_mul(10)?.checked_add(u64::from(b[j] - b'0')));
+                j += 1;
+            }
+            let ord = match (av, bv) {
+                (Some(av), Some(bv)) => av.cmp(&bv),
+                _ => (i - a_start)
+                    .cmp(&(j - b_start))
+                    .then_with(|| a[a_start..i].cmp(&b[b_start..j])),
+            }
+            .then_with(|| az.cmp(&bz));
+            if ord != Ordering::Equal {
+                return ord;
+            }
+        } else {
+            let ord = x.to_ascii_lowercase().cmp(&y.to_ascii_lowercase());
+            if ord != Ordering::Equal {
+                return ord;
+            }
+            i += 1;
+            j += 1;
+        }
+    }
+    (a.len() - i).cmp(&(b.len() - j))
+}
+
 /// Unicode default case folding with unsigned natural numeric ordering. Runs
 /// larger than u64 remain correctly ordered without overflowing or allocating.
 pub fn natural_cmp(a: &str, b: &str) -> std::cmp::Ordering {
+    if a.is_ascii() && b.is_ascii() {
+        return natural_cmp_ascii(a.as_bytes(), b.as_bytes());
+    }
     use std::cmp::Ordering;
     let mut a = a.case_fold().peekable();
     let mut b = b.case_fold().peekable();
@@ -196,19 +253,15 @@ pub async fn list_dir_with_preview(
         {
             let directory = atlas_model::file_entry::EntryDirectory::new(dir.clone());
             let mut entries = Vec::new();
+            let mut file_ids: Vec<u128> = Vec::new();
             let mut preview = Some(preview);
             // Unsupported filesystems/providers transparently retain read_dir.
             let native = atlas_win_space::directory::enumerate(&dir, |raw| {
-                let hidden = raw.attributes & (0x2 | 0x4) != 0
-                    || raw.name.to_string_lossy().starts_with('.');
-                if !show_hidden
-                    && hidden
-                    && !raw.name.to_string_lossy().starts_with(crate::vault::PREFIX)
-                {
+                let name = raw.name.to_string_lossy();
+                let hidden = raw.attributes & (0x2 | 0x4) != 0 || name.starts_with('.');
+                if !show_hidden && hidden && !name.starts_with(crate::vault::PREFIX) {
                     return;
                 }
-                let path = dir.join(&raw.name);
-                let name = raw.name.to_string_lossy().into_owned();
                 let is_dir = raw.attributes & 0x10 != 0;
                 let symlink = matches!(raw.reparse_tag, 0xA000000C | 0xA0000003);
                 let modified =
@@ -226,35 +279,39 @@ pub async fn list_dir_with_preview(
                                 std::time::UNIX_EPOCH.checked_sub(duration)
                             }
                         });
-
-                entries.push(
-                    FileEntry::in_directory(
-                        atlas_model::file_entry::FileEntryData {
-                            name: name.into(),
-                            path,
-                            kind: if symlink {
-                                FileKind::Symlink
-                            } else if is_dir {
-                                FileKind::Dir
-                            } else {
-                                FileKind::File
-                            },
-                            size: (!is_dir && !symlink).then_some(raw.size),
-                            modified,
-                            _is_hidden: hidden,
-                            _is_symlink: symlink,
-                            archive_root: None,
-                            recycle_info: None,
-                        },
-                        directory.clone(),
-                    )
-                    .with_native_reparse_metadata(
-                        raw.attributes,
-                        u128::from_le_bytes(raw.file_id),
-                        raw.reparse_tag,
-                    ),
-                );
+                let fid = u128::from_le_bytes(raw.file_id);
+                let file_id_index = if fid != 0 {
+                    match u32::try_from(file_ids.len()) {
+                        Ok(idx) if idx != u32::MAX => {
+                            file_ids.push(fid);
+                            idx
+                        }
+                        _ => u32::MAX,
+                    }
+                } else {
+                    u32::MAX
+                };
+                let kind = if symlink {
+                    FileKind::Symlink
+                } else if is_dir {
+                    FileKind::Dir
+                } else {
+                    FileKind::File
+                };
+                entries.push(FileEntry::from_native_entry(
+                    name.as_ref().into(),
+                    kind,
+                    (!is_dir && !symlink).then_some(raw.size),
+                    modified,
+                    hidden,
+                    symlink,
+                    directory.clone(),
+                    raw.attributes,
+                    file_id_index,
+                    raw.reparse_tag,
+                ));
                 if entries.len() == 256 {
+                    directory.set_file_ids(file_ids.clone());
                     let mut first = entries.clone();
                     sort_entries(&mut first, &sort_col, &sort_dir, folder_order);
                     if let Some(preview) = preview.take() {
@@ -263,6 +320,9 @@ pub async fn list_dir_with_preview(
                 }
             });
             if native.is_ok() {
+                if !file_ids.is_empty() {
+                    directory.set_file_ids(file_ids);
+                }
                 sort_entries(&mut entries, &sort_col, &sort_dir, folder_order);
                 return Ok(entries);
             }
@@ -490,21 +550,35 @@ pub fn sort_entries(
     folder_order: impl Into<FolderOrder>,
 ) {
     let folder_order = folder_order.into();
-    entries.sort_by(|a, b| {
+    let n = entries.len();
+    if n <= 1 {
+        return;
+    }
+
+    // Pre-extract lowercased extensions once instead of O(N log N) allocations.
+    let exts: Vec<_> = if *col == SortColumn::Extension {
+        entries.iter().map(FileEntry::extension).collect()
+    } else {
+        Vec::new()
+    };
+
+    let cmp_indices = |ai: usize, bi: usize| {
+        let a = &entries[ai];
+        let b = &entries[bi];
         if folder_order != FolderOrder::Mixed {
-            let kind_ord = match (&a.kind(), &b.kind()) {
-                (FileKind::Dir, FileKind::Dir) => std::cmp::Ordering::Equal,
-                (FileKind::Dir, _) => std::cmp::Ordering::Less,
-                (_, FileKind::Dir) => std::cmp::Ordering::Greater,
-                _ => std::cmp::Ordering::Equal,
-            };
-            let kind_ord = if folder_order == FolderOrder::FoldersLast {
-                kind_ord.reverse()
-            } else {
-                kind_ord
-            };
-            if kind_ord != std::cmp::Ordering::Equal {
-                return kind_ord;
+            let a_dir = a.kind() == FileKind::Dir;
+            let b_dir = b.kind() == FileKind::Dir;
+            if a_dir != b_dir {
+                let kind_ord = if a_dir {
+                    std::cmp::Ordering::Less
+                } else {
+                    std::cmp::Ordering::Greater
+                };
+                return if folder_order == FolderOrder::FoldersLast {
+                    kind_ord.reverse()
+                } else {
+                    kind_ord
+                };
             }
         }
 
@@ -512,7 +586,7 @@ pub fn sort_entries(
             SortColumn::Name | SortColumn::Kind => natural_cmp(&a.name, &b.name),
             SortColumn::Size => a.size().cmp(&b.size()),
             SortColumn::Modified => a.modified.cmp(&b.modified),
-            SortColumn::Extension => a.extension().cmp(&b.extension()),
+            SortColumn::Extension => exts[ai].cmp(&exts[bi]),
         }
         .then_with(|| natural_cmp(&a.name, &b.name))
         .then_with(|| a.name.cmp(&b.name));
@@ -522,7 +596,27 @@ pub fn sort_entries(
         } else {
             ord
         }
-    });
+    };
+
+    // Sort 4-byte indices instead of shuffling 64-byte FileEntry + Arc structs
+    // O(N log N) times, then apply the permutation in-place in O(N).
+    let mut order: Vec<u32> = (0..n as u32).collect();
+    order.sort_unstable_by(|&a, &b| cmp_indices(a as usize, b as usize));
+    for i in 0..n {
+        if order[i] as usize == i {
+            continue;
+        }
+        let mut cur = i;
+        loop {
+            let next = order[cur] as usize;
+            order[cur] = cur as u32;
+            if next == i {
+                break;
+            }
+            entries.swap(cur, next);
+            cur = next;
+        }
+    }
 }
 
 #[cfg(test)]

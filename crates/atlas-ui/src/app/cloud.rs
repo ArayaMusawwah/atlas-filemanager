@@ -26,6 +26,17 @@ fn parse_remote_sentinel(dest: &std::path::Path) -> Option<(String, String)> {
     }
 }
 
+/// rclone's SMB backend takes a bare server and lists its shares at the root,
+/// so `\\nas\media` or `smb://nas/media` pasted into Host becomes `nas`.
+fn smb_server(host: &str) -> String {
+    use atlas_model::network_share::{parse_share_path, server_of, ShareParseError};
+    match parse_share_path(host) {
+        Ok(path) => server_of(&path).to_string(),
+        Err(ShareParseError::MissingShare { server }) => server,
+        Err(_) => host.to_string(),
+    }
+}
+
 /// Build the sentinel `PathBuf` for a remote directory (inverse of
 /// [`parse_remote_sentinel`]). Lets drop/transfer call sites express "this dest
 /// is a remote dir" through the ordinary `PathBuf` plumbing.
@@ -360,7 +371,7 @@ impl App {
                 }
             }
             AddRemoteKind::Smb => RemoteKind::Smb {
-                host: host.clone(),
+                host: smb_server(&host),
                 port: form.port.trim().parse().unwrap_or(445),
                 user,
             },
@@ -396,6 +407,158 @@ impl App {
             secret: form.password,
         });
         self.state.cloud.show_add_dialog = false;
+    }
+
+    /// Windows: open an SMB share the way File Explorer's "Map network drive"
+    /// does (no rclone, no WinFsp), then list it under Network and open it. The
+    /// dialog stays open with its fields until Windows answers.
+    #[cfg(windows)]
+    pub(crate) fn connect_network_share(&mut self, cx: &mut gpui::Context<Self>) {
+        use atlas_model::network_share::{
+            default_share_name, parse_share_path, server_of, ShareParseError,
+        };
+        let form = self.state.cloud.add_form.clone();
+        let path = match parse_share_path(&form.host) {
+            Ok(path) => path,
+            Err(error) => {
+                self.state.cloud.last_error = Some(match error {
+                    ShareParseError::Empty => rust_i18n::t!("cloud_share_err_empty").into(),
+                    ShareParseError::MissingShare { server } => {
+                        rust_i18n::t!("cloud_share_err_missing_share", server = server).into()
+                    }
+                    ShareParseError::NotNetwork => {
+                        rust_i18n::t!("cloud_share_err_not_network").into()
+                    }
+                });
+                return;
+            }
+        };
+        if self
+            .state
+            .cloud
+            .network_shares
+            .iter()
+            .any(|share| share.path.eq_ignore_ascii_case(&path))
+        {
+            self.open_added_network_share(&path);
+            return;
+        }
+        let name = match form.name.trim() {
+            "" => default_share_name(&path).to_string(),
+            name => name.to_string(),
+        };
+        let server = server_of(&path).to_string();
+        let user = form.user.trim().to_string();
+        let password = form.password;
+        self.state.cloud.share_connecting = true;
+        self.state.cloud.last_error = None;
+        let (tx, rx) = flume::bounded(1);
+        let target = path.clone();
+        // Windows can take tens of seconds to give up on an unreachable server.
+        std::thread::spawn(move || {
+            let _ = tx.send(atlas_win_space::network_share::connect(
+                &target, &server, &user, &password,
+            ));
+        });
+        cx.spawn(async move |this, cx| {
+            let Ok(result) = rx.recv_async().await else {
+                return;
+            };
+            let _ = this.update(cx, |app, cx| {
+                app.network_share_connected(name, path, result);
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    #[cfg(windows)]
+    fn network_share_connected(
+        &mut self,
+        name: String,
+        path: String,
+        result: Result<
+            atlas_win_space::network_share::Connected,
+            atlas_win_space::network_share::ShareError,
+        >,
+    ) {
+        use atlas_win_space::network_share::ShareErrorKind;
+        // The dialog was closed while Windows was still answering.
+        if !std::mem::take(&mut self.state.cloud.share_connecting) {
+            return;
+        }
+        match result {
+            Ok(connected) => {
+                self.state
+                    .cloud
+                    .network_shares
+                    .push(atlas_model::network_share::NetworkShare {
+                        name,
+                        path: path.clone(),
+                        saved_credential: connected.saved_credential,
+                    });
+                atlas_core::util::config::save_network_shares(&self.state.cloud.network_shares);
+                self.open_added_network_share(&path);
+            }
+            Err(error) => {
+                let server = atlas_model::network_share::server_of(&path);
+                self.state.cloud.last_error = Some(match error.kind {
+                    ShareErrorKind::Unreachable => {
+                        rust_i18n::t!("cloud_share_err_unreachable", server = server).into()
+                    }
+                    ShareErrorKind::NoSuchShare => {
+                        rust_i18n::t!("cloud_share_err_no_share", server = server).into()
+                    }
+                    ShareErrorKind::SignIn => rust_i18n::t!("cloud_share_err_sign_in").into(),
+                    ShareErrorKind::AccessDenied => {
+                        rust_i18n::t!("cloud_share_err_denied").into()
+                    }
+                    ShareErrorKind::OtherAccount => {
+                        rust_i18n::t!("cloud_share_err_other_account", server = server).into()
+                    }
+                    ShareErrorKind::NoNetwork => {
+                        rust_i18n::t!("cloud_share_err_no_network").into()
+                    }
+                    ShareErrorKind::Other => error.message,
+                });
+            }
+        }
+    }
+
+    #[cfg(windows)]
+    fn open_added_network_share(&mut self, path: &str) {
+        self.close_add_cloud();
+        let tile = self.state.focused_tile;
+        self.navigate(tile, PathBuf::from(path));
+    }
+
+    /// Forget a network share; Windows drops the session and, once no share of
+    /// that server is left, the sign-in Atlas saved for it.
+    pub(crate) fn remove_network_share(&mut self, path: &str) {
+        let shares = &mut self.state.cloud.network_shares;
+        let Some(index) = shares
+            .iter()
+            .position(|share| share.path.eq_ignore_ascii_case(path))
+        else {
+            return;
+        };
+        let share = shares.remove(index);
+        atlas_core::util::config::save_network_shares(shares);
+        #[cfg(windows)]
+        {
+            let forget = share.saved_credential
+                && !shares
+                    .iter()
+                    .any(|other| other.server().eq_ignore_ascii_case(share.server()));
+            std::thread::spawn(move || {
+                atlas_win_space::network_share::disconnect(&share.path);
+                if forget {
+                    atlas_win_space::network_share::forget_credential(share.server());
+                }
+            });
+        }
+        #[cfg(not(windows))]
+        let _ = share;
     }
 
     /// Derive a unique rclone remote name (alphanumerics + `-_`) from a label.
@@ -807,15 +970,19 @@ impl App {
                 let mount_path = match &status {
                     RemoteStatus::Mounted(p) => Some(p.clone()),
                     RemoteStatus::Error(e) => {
+                        self.state.cloud.navigate_on_mount.remove(&id);
                         let msg = format!("{id}: {e}");
                         self.state.cloud.last_error = Some(msg.clone());
                         self.toast_error(msg);
                         None
                     }
                     RemoteStatus::BrowseFallback(reason) => {
-                        // Informational: not an error, just a capability downgrade.
-                        let msg = format!("{id}: {reason}");
-                        self.toast_info(msg);
+                        // A capability downgrade the sidebar already shows. Only a
+                        // mount the user asked for gets a toast; auto-mount at
+                        // startup must not announce it on every launch.
+                        if self.state.cloud.navigate_on_mount.remove(&id) {
+                            self.toast_info(format!("{id}: {reason}"));
+                        }
                         None
                     }
                     _ => None,
@@ -904,6 +1071,14 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn smb_host_accepts_share_paths() {
+        assert_eq!(smb_server(r"\\nas\media"), "nas");
+        assert_eq!(smb_server("smb://192.168.1.20/photos"), "192.168.1.20");
+        assert_eq!(smb_server(r"\\nas"), "nas");
+        assert_eq!(smb_server("nas.local"), "nas.local");
+    }
 
     #[test]
     fn remote_sentinel_round_trips() {

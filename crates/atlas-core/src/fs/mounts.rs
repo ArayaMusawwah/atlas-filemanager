@@ -33,6 +33,39 @@ impl DriveInfo {
     }
 }
 
+fn spawn_drives_refresh(
+    cache_arc: Arc<Mutex<Option<(Instant, Vec<DriveInfo>, bool)>>>,
+    on_done: Option<Box<dyn FnOnce() + Send + 'static>>,
+) {
+    std::thread::spawn(move || {
+        let new_drives = list_drives_internal();
+        let mut c = cache_arc
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        *c = Some((Instant::now(), new_drives, false));
+        if let Some(wake) = on_done {
+            wake();
+        }
+    });
+}
+
+/// Start enumerating mounted volumes on a background thread so the sidebar does
+/// not stall frame 1 waiting on `sysinfo::Disks`.
+pub fn warm_drives(on_done: impl FnOnce() + Send + 'static) {
+    let cache_arc = DRIVE_CACHE
+        .get_or_init(|| Arc::new(Mutex::new(None)))
+        .clone();
+    let mut cache = cache_arc
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if cache.is_some() {
+        return;
+    }
+    *cache = Some((Instant::now(), Vec::new(), true));
+    drop(cache);
+    spawn_drives_refresh(cache_arc, Some(Box::new(on_done)));
+}
+
 /// Enumerate mounted volumes with capacity, cached for 5s (sysinfo refresh is not free).
 /// Cross-platform via `sysinfo`: on Windows these are drive roots like `C:\`, on
 /// macOS `/` plus `/Volumes/*`, on Linux the real mounted filesystems.
@@ -45,25 +78,21 @@ pub fn list_drives() -> Vec<DriveInfo> {
         .unwrap_or_else(std::sync::PoisonError::into_inner);
 
     if let Some((last_update, drives, is_updating)) = &mut *cache {
-        if last_update.elapsed() < Duration::from_secs(5) {
+        if last_update.elapsed() < Duration::from_secs(5) || *is_updating {
             return drives.clone();
         }
-        if !*is_updating {
-            *is_updating = true;
-            let cache_clone = cache_arc.clone();
-            std::thread::spawn(move || {
-                let new_drives = list_drives_internal();
-                if let Some(mut c) = cache_clone.lock().or_else(atlas_model::sync::recover).ok() {
-                    *c = Some((Instant::now(), new_drives, false));
-                }
-            });
-        }
-        return drives.clone();
+        *is_updating = true;
+        let snapshot = drives.clone();
+        drop(cache);
+        spawn_drives_refresh(cache_arc, None);
+        return snapshot;
     }
 
-    let drives = list_drives_internal();
-    *cache = Some((Instant::now(), drives.clone(), false));
-    drives
+    // Never block the first render probing mounted disks synchronously.
+    *cache = Some((Instant::now(), Vec::new(), true));
+    drop(cache);
+    spawn_drives_refresh(cache_arc, None);
+    Vec::new()
 }
 
 fn list_drives_internal() -> Vec<DriveInfo> {

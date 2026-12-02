@@ -320,7 +320,8 @@ impl App {
     ) -> Entity<InputState> {
         match kind {
             PaletteKind::Goto => {
-                // A pending pre-fill (Ctrl+L) seeds the input on creation only.
+                // A pending pre-fill (Ctrl+L) seeds the input on creation only,
+                // selected in full so Ctrl+C copies the path or typing replaces it.
                 let prefill = if self.goto_input.is_none() {
                     self.goto_prefill.take().unwrap_or_default()
                 } else {
@@ -328,7 +329,7 @@ impl App {
                 };
                 self.goto_input
                     .get_or_insert_with(|| {
-                        crate::ui::text_input::single_line(
+                        crate::ui::text_input::single_line_selected(
                             window,
                             cx,
                             rust_i18n::t!("palette_search_files"),

@@ -34,7 +34,44 @@ thread_local! {
     static COM_INITED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
+static GDIPLUS_KEPT_ALIVE: std::sync::Once = std::sync::Once::new();
+
+/// Keep GDI+ initialized for the lifetime of the process so third-party shell
+/// thumbnail handlers never deadlock on `GdiplusStartup`/`GdiplusShutdown`
+/// inside `DllMain` loader lock.
+fn keep_gdiplus_alive() {
+    GDIPLUS_KEPT_ALIVE.call_once(|| unsafe {
+        #[repr(C)]
+        struct GdiplusStartupInput {
+            version: u32,
+            debug_event_callback: usize,
+            suppress_background_thread: i32,
+            suppress_external_codecs: i32,
+        }
+        use windows::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryW};
+        let dll: Vec<u16> = "gdiplus.dll\0".encode_utf16().collect();
+        if let Ok(module) = LoadLibraryW(PCWSTR(dll.as_ptr())) {
+            if let Some(proc) = GetProcAddress(module, windows::core::s!("GdiplusStartup")) {
+                let startup: unsafe extern "system" fn(
+                    *mut usize,
+                    *const GdiplusStartupInput,
+                    *mut core::ffi::c_void,
+                ) -> i32 = std::mem::transmute(proc);
+                let mut token: usize = 0;
+                let input = GdiplusStartupInput {
+                    version: 1,
+                    debug_event_callback: 0,
+                    suppress_background_thread: 0,
+                    suppress_external_codecs: 0,
+                };
+                let _ = startup(&mut token, &input, std::ptr::null_mut());
+            }
+        }
+    });
+}
+
 fn ensure_com_init() {
+    keep_gdiplus_alive();
     COM_INITED.with(|flag| {
         if !flag.get() {
             // S_FALSE (already initialized on this thread) is fine — we ignore it.

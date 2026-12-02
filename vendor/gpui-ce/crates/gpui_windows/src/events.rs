@@ -1280,7 +1280,7 @@ impl WindowsWindowInner {
         unsafe {
             SetCursor(cursor);
         };
-        Some(0)
+        Some(1)
     }
 
     fn handle_system_settings_changed(
@@ -1405,7 +1405,7 @@ impl WindowsWindowInner {
             self.state.renderer.borrow_mut().mark_drawable();
         }
         request_frame(RequestFrameOptions {
-            require_presentation: false,
+            require_presentation: force_render,
             force_render,
         });
 

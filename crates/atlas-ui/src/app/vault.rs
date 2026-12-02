@@ -135,6 +135,24 @@ impl App {
         &self,
         entries: Vec<atlas_model::file_entry::FileEntry>,
     ) -> Vec<atlas_model::file_entry::FileEntry> {
+        if entries.is_empty() {
+            return entries;
+        }
+        // Fast path: 99.99% of directories have neither a vault ancestor nor any
+        // `.atlas-vault-*` / `atlas-private-mounts` entry. Checking parent once
+        // and scanning in-memory names avoids 300,000+ PathBuf allocations on the
+        // UI thread when loading a 100k-file folder.
+        let parent_relevant = entries[0].path().parent().is_some_and(|parent| {
+            vault::live::is_private(parent) || parent.to_string_lossy().contains(vault::PREFIX)
+        });
+        if !parent_relevant
+            && !entries.iter().any(|e| {
+                e.name.starts_with(vault::PREFIX)
+                    || e.name.eq_ignore_ascii_case(vault::live::NAMESPACE)
+            })
+        {
+            return entries;
+        }
         vault::filter_entries(
             entries
                 .into_iter()

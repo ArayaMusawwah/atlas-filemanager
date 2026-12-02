@@ -74,8 +74,6 @@ fn install_at(directory: PathBuf, version: &str) -> io::Result<()> {
     if DUMP_PATH.get().is_some() {
         return Ok(());
     }
-    dbghelp::load()?;
-    std::fs::create_dir_all(&directory)?;
     let _ = VERSION.set(version.to_owned());
     let timestamp = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -86,14 +84,13 @@ fn install_at(directory: PathBuf, version: &str) -> io::Result<()> {
     let _ = PANIC_PATH.set(path.with_extension("panic.txt"));
     let _ = DUMP_PATH.set(super::wide(path.as_os_str()));
     let _ = PANIC_LOG.set(directory.join("panics.log"));
-    session::begin(&directory, version);
     unsafe {
         MAIN_THREAD.store(GetCurrentThreadId(), Ordering::SeqCst);
         // Leaves room for the filter itself to run after a stack overflow.
         let mut guarantee = 64 * 1024;
         SetThreadStackGuarantee(&mut guarantee);
     }
-    spawn_writer();
+    spawn_writer(directory, version.to_owned());
     unsafe {
         SetUnhandledExceptionFilter(Some(unhandled_exception));
     }
@@ -106,8 +103,10 @@ fn install_at(directory: PathBuf, version: &str) -> io::Result<()> {
 }
 
 /// Pre-spawns the thread that writes native-fault reports, so the fault path
-/// needs no stack, allocation or thread creation of its own.
-fn spawn_writer() {
+/// needs no stack, allocation or thread creation of its own. Heavy startup
+/// work (`create_dir_all`, `dbghelp.dll`, session sentinel scan) runs on this
+/// worker thread so `main()` does not block before opening the window.
+fn spawn_writer(directory: PathBuf, version: String) {
     let (request, done) = unsafe {
         (
             CreateEventW(null(), 0, 0, null()),
@@ -122,6 +121,9 @@ fn spawn_writer() {
         .stack_size(512 * 1024)
         .spawn(move || {
             WRITER_THREAD.store(unsafe { GetCurrentThreadId() }, Ordering::SeqCst);
+            let _ = std::fs::create_dir_all(&directory);
+            session::begin(&directory, &version);
+            let _ = dbghelp::load();
             loop {
                 if unsafe { WaitForSingleObject(request, INFINITE) } != WAIT_OBJECT_0 {
                     return;
@@ -210,6 +212,7 @@ unsafe extern "system" fn unhandled_exception(exception: *const EXCEPTION_POINTE
 /// Writes the minidump and symbolized stack for `thread`. With a null
 /// `exception` (panic path) it must run on the panicking thread itself.
 unsafe fn write_report(thread: u32, exception: *const EXCEPTION_POINTERS) {
+    let _ = dbghelp::load();
     if let Some(path) = DUMP_PATH.get() {
         let file = unsafe { create_new(path) };
         if file != INVALID_HANDLE_VALUE {

@@ -2837,6 +2837,9 @@ pub(crate) fn rubber_layer(view: Entity<App>) -> impl gpui::IntoElement {
                     }
 
                     if this.inspector_resize.take().is_some() {
+                        this.state.profiles.active_mut().workspace.inspector_width =
+                            this.state.settings.inspector_width;
+                        atlas_core::util::config::save_profiles(&this.state.profiles);
                         atlas_core::util::config::save_settings(&this.state.settings);
                         cx.notify();
                         return;

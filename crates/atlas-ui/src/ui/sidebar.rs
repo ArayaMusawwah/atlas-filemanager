@@ -22,13 +22,14 @@ use crate::ui::sidebar_ink::{icon_or_texture, RowIcon, RowInk};
 #[cfg(all(feature = "provider-host", windows))]
 use crate::InstallWinFspForRemote;
 use crate::{
-    OpenPropertiesForPath, OpenSpaceLensForPath, OpenThisPcProperties, SidebarDeleteTag,
-    SidebarHideSection, SidebarMoveSectionDown, SidebarMoveSectionUp, SidebarNewGlobalTag,
-    SidebarNewProfileTag, SidebarRemoveBookmark, SidebarRenameTag, SidebarResetSections,
+    OpenPropertiesForPath, OpenRecycleBinProperties, OpenSpaceLensForPath, OpenThisPcProperties,
+    SidebarDeleteTag, SidebarEmptyRecycleBin, SidebarHideSection, SidebarMoveSectionDown,
+    SidebarMoveSectionUp, SidebarNewGlobalTag, SidebarNewProfileTag, SidebarOpenRecycleBin,
+    SidebarOpenRecycleBinNewTab, SidebarRemoveBookmark, SidebarRenameTag, SidebarResetSections,
     SidebarToggleSection,
 };
 #[cfg(feature = "provider-host")]
-use crate::{RemoveCloudRemote, StartRenameCloudRemote};
+use crate::{RemoveCloudRemote, RemoveNetworkShare, StartRenameCloudRemote};
 use atlas_model::file_entry::FileKind;
 use atlas_model::location::Location;
 use atlas_model::profiles::{SectionKind, SidebarSection};
@@ -302,6 +303,7 @@ fn sidebar_fingerprint(app: &AtlasApp) -> u64 {
             _ => {}
         }
     }
+    state.cloud.network_shares.hash(&mut hasher);
 
     // Cloud is extension-driven rather than AppState-driven, but its presence
     // changes whether the Network section is emitted.
@@ -1463,6 +1465,43 @@ impl Render for SidebarPanel {
                 cx.listener(|_this, _: &OpenThisPcProperties, _window, _cx| {
                     crate::ui::shell_context_menu::show_this_pc_properties();
                 }),
+            )
+            .on_action(
+                cx.listener(|this, _: &SidebarOpenRecycleBin, _window, cx| {
+                    if let Some(app) = this.app.upgrade() {
+                        app.update(cx, |app, cx| {
+                            let tile = app.state.focused_tile;
+                            app.navigate_to(tile, Location::RecycleBin, NavKind::Push);
+                            cx.notify();
+                        });
+                    }
+                }),
+            )
+            .on_action(
+                cx.listener(|this, _: &SidebarOpenRecycleBinNewTab, _window, cx| {
+                    if let Some(app) = this.app.upgrade() {
+                        app.update(cx, |app, cx| {
+                            let tile = app.state.focused_tile;
+                            app.open_new_tab_location(tile, Location::RecycleBin);
+                            cx.notify();
+                        });
+                    }
+                }),
+            )
+            .on_action(
+                cx.listener(|this, _: &SidebarEmptyRecycleBin, _window, cx| {
+                    if let Some(app) = this.app.upgrade() {
+                        app.update(cx, |app, cx| {
+                            app.process_actions(vec![Action::EmptyRecycleBin]);
+                            cx.notify();
+                        });
+                    }
+                }),
+            )
+            .on_action(
+                cx.listener(|_this, _: &OpenRecycleBinProperties, _window, _cx| {
+                    crate::ui::shell_context_menu::show_recycle_bin_properties();
+                }),
             );
         #[cfg(feature = "provider-host")]
         {
@@ -1474,6 +1513,16 @@ impl Render for SidebarPanel {
                             app.handle_cloud_action(crate::app::cloud::CloudAction::RemoveRemote(
                                 id,
                             ));
+                            cx.notify();
+                        });
+                    }
+                }),
+            );
+            col = col.on_action(
+                cx.listener(|this, action: &RemoveNetworkShare, _window, cx| {
+                    if let Some(app) = this.app.upgrade() {
+                        app.update(cx, |app, cx| {
+                            app.remove_network_share(&action.path);
                             cx.notify();
                         });
                     }
@@ -2623,7 +2672,8 @@ fn render_collapsed_sections(
                     let native = native_cloud_folders();
                     let remotes: Vec<atlas_model::cloud_model::CloudRemote> =
                         app.read(cx).state.cloud.remotes.clone();
-                    if (!native.is_empty() || !remotes.is_empty()) && before {
+                    let has_shares = !app.read(cx).state.cloud.network_shares.is_empty();
+                    if (!native.is_empty() || has_shares || !remotes.is_empty()) && before {
                         col = col.child(collapsed_divider());
                     }
                     for (label, path) in native {
@@ -2635,6 +2685,21 @@ fn render_collapsed_sections(
                             "cloud",
                             path,
                             shell_tex,
+                            app,
+                            style,
+                            active,
+                        ));
+                        section_has_items = true;
+                    }
+                    for share in app.read(cx).state.cloud.network_shares.clone() {
+                        let path = PathBuf::from(&share.path);
+                        let active = current.is_some_and(|c| c == path.as_path());
+                        col = col.child(collapsed_nav_row(
+                            SharedString::from(format!("rail-share-{}", share.path)),
+                            share.name,
+                            "hard-drives",
+                            path,
+                            None,
                             app,
                             style,
                             active,
@@ -2808,7 +2873,7 @@ fn collapsed_virtual_nav_row(
     app: &Entity<AtlasApp>,
     style: SidebarStyle,
     active: bool,
-) -> impl IntoElement {
+) -> AnyElement {
     let SidebarStyle {
         hover,
         active_bg,
@@ -2820,7 +2885,7 @@ fn collapsed_virtual_nav_row(
     let app = app.clone();
     let tooltip = label.clone();
     let hover_id = DragHoverId::Sidebar(id.to_string());
-    let request_recycle_icon = loc == Location::RecycleBin;
+    let is_recycle_bin = loc == Location::RecycleBin;
     let recycle_icon_app = app.clone();
     let icon_color = if active {
         style.active_fg
@@ -2832,7 +2897,7 @@ fn collapsed_virtual_nav_row(
             0.84,
         )
     };
-    h_flex()
+    let row = h_flex()
         .id(id)
         .w_full()
         .h(crate::ui::rem_px(32.))
@@ -2844,7 +2909,7 @@ fn collapsed_virtual_nav_row(
         .when(active, |s| s.bg(active_bg))
         .when(!active, |s| s.hover(|h| h.bg(hover)))
         .tooltip(move |window, cx| Tooltip::new(tooltip.clone()).build(window, cx))
-        .child(if loc == Location::RecycleBin {
+        .child(if is_recycle_bin {
             crate::ui::sidebar_feedback::RecycleIcon {
                 app: app.clone(),
                 texture: shell_tex,
@@ -2859,7 +2924,7 @@ fn collapsed_virtual_nav_row(
                 None => theme_icon(ph_icon(icon_name), 17.0, icon_color, windows_theme),
             }
         })
-        .when(request_recycle_icon, |row| {
+        .when(is_recycle_bin, |row| {
             row.on_prepaint_child(move |_bounds, _window, cx| {
                 recycle_icon_app.update(cx, |this, _cx| {
                     this.request_recycle_bin_status(false);
@@ -2872,7 +2937,7 @@ fn collapsed_virtual_nav_row(
         .map(|row| {
             // Recycle Bin row doubles as a drop target: files dropped on it go
             // to the OS trash instead of just spring-navigating.
-            if loc == Location::RecycleBin {
+            if is_recycle_bin {
                 row.on_prepaint_child(drag_hover_recorder_with_drop(
                     hover_id,
                     DragHoverKind::Nav,
@@ -2896,7 +2961,13 @@ fn collapsed_virtual_nav_row(
                 this.navigate_to(tile, loc, NavKind::Push);
                 cx.notify();
             });
-        })
+        });
+    if is_recycle_bin {
+        row.context_menu(|menu, _window, _cx| recycle_bin_context_menu(menu))
+            .into_any_element()
+    } else {
+        row.into_any_element()
+    }
 }
 
 fn collapsed_bookmark_row(
@@ -3573,6 +3644,13 @@ fn render_section_body(
                         active,
                     ));
                 }
+                let shares = app.read(cx).state.cloud.network_shares.clone();
+                for share in shares {
+                    let active = current
+                        .as_deref()
+                        .is_some_and(|c| c == std::path::Path::new(&share.path));
+                    col = col.child(network_share_row(share, app, style, active));
+                }
                 let remotes: Vec<atlas_model::cloud_model::CloudRemote> =
                     app.read(cx).state.cloud.remotes.clone();
                 for remote in remotes {
@@ -3811,6 +3889,7 @@ fn drive_row(
     let drop_app_external = app.clone();
     let shell_path = path.clone();
     let shell_app = app.clone();
+    let app_for_ctx = app.clone();
     let row = v_flex()
         .id(id)
         .block_mouse_except_scroll()
@@ -3890,28 +3969,45 @@ fn drive_row(
                 cx.notify();
             });
         });
-    // On Linux this is the only way to the cleanup of `/` on a one-partition
-    // install: a mount point offers it from its folder menu, but `/` is never
-    // an item in a folder.
-    row.context_menu({
-        let lens_path = drive.mount_point.clone();
-        let properties_path = drive.mount_point;
-        move |menu, _window, _cx| {
-            menu.menu(
-                rust_i18n::t!("sidebar_analyze_space"),
-                Box::new(OpenSpaceLensForPath {
-                    path: lens_path.clone(),
-                }),
-            )
-            .menu(
-                rust_i18n::t!("root_properties"),
-                Box::new(OpenPropertiesForPath {
-                    path: properties_path.clone(),
-                }),
-            )
-        }
-    })
-    .into_any_element()
+    // On Windows, open Atlas's full searchable shell context menu so drive rows
+    // surface Eject, Format, Paste, Disk Cleanup, Properties, and native drive
+    // verbs (BitLocker, Defender Scan, etc.) identically to the collapsed rail.
+    #[cfg(windows)]
+    {
+        let ctx_app = app_for_ctx;
+        let ctx_path = drive.mount_point;
+        row.on_mouse_down(MouseButton::Right, move |ev, window, cx| {
+            ctx_app.update(cx, |this, cx| {
+                this.open_ctx_menu(vec![ctx_path.clone()], ev.position, window, cx);
+                cx.notify();
+            });
+            cx.stop_propagation();
+        })
+        .into_any_element()
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = app_for_ctx;
+        row.context_menu({
+            let lens_path = drive.mount_point.clone();
+            let properties_path = drive.mount_point;
+            move |menu, _window, _cx| {
+                menu.menu(
+                    rust_i18n::t!("sidebar_analyze_space"),
+                    Box::new(OpenSpaceLensForPath {
+                        path: lens_path.clone(),
+                    }),
+                )
+                .menu(
+                    rust_i18n::t!("root_properties"),
+                    Box::new(OpenPropertiesForPath {
+                        path: properties_path.clone(),
+                    }),
+                )
+            }
+        })
+        .into_any_element()
+    }
 }
 
 fn removable_device_row(
@@ -4518,6 +4614,26 @@ fn nav_row(
         })
 }
 
+fn recycle_bin_context_menu(menu: PopupMenu) -> PopupMenu {
+    let menu = menu
+        .menu(rust_i18n::t!("root_open"), Box::new(SidebarOpenRecycleBin))
+        .menu(
+            rust_i18n::t!("palette_open_new_tab"),
+            Box::new(SidebarOpenRecycleBinNewTab),
+        )
+        .separator()
+        .menu(
+            rust_i18n::t!("cmd_recycle_empty_title"),
+            Box::new(SidebarEmptyRecycleBin),
+        );
+    #[cfg(windows)]
+    let menu = menu.separator().menu(
+        rust_i18n::t!("root_properties"),
+        Box::new(OpenRecycleBinProperties),
+    );
+    menu
+}
+
 /// Like `nav_row` but navigates to an arbitrary `Location` (for virtual places
 /// like RecycleBin that have no real `PathBuf`).
 fn virtual_nav_row(
@@ -4529,7 +4645,7 @@ fn virtual_nav_row(
     app: &Entity<AtlasApp>,
     style: SidebarStyle,
     active: bool,
-) -> impl IntoElement {
+) -> AnyElement {
     let SidebarStyle {
         hover,
         active_bg,
@@ -4541,7 +4657,7 @@ fn virtual_nav_row(
     let app = app.clone();
     let hover_id = DragHoverId::Sidebar(id.to_string());
     let recycle_icon_app = app.clone();
-    let request_recycle_icon = loc == Location::RecycleBin;
+    let is_recycle_bin = loc == Location::RecycleBin;
     let content = if active { style.active_fg } else { fg };
     let icon_color = if active {
         style.active_fg
@@ -4553,7 +4669,7 @@ fn virtual_nav_row(
             0.85,
         )
     };
-    h_flex()
+    let row = h_flex()
         .id(id)
         .w_full()
         .h(crate::ui::rem_px(if windows_theme { 28.0 } else { 24.0 }))
@@ -4568,7 +4684,7 @@ fn virtual_nav_row(
             s.bg(active_bg).font_weight(gpui::FontWeight::MEDIUM)
         })
         .when(!active, |s| s.hover(|h| h.bg(hover)))
-        .child(if loc == Location::RecycleBin {
+        .child(if is_recycle_bin {
             crate::ui::sidebar_feedback::RecycleIcon {
                 app: app.clone(),
                 texture: shell_tex,
@@ -4591,7 +4707,7 @@ fn virtual_nav_row(
                 ),
             }
         })
-        .when(request_recycle_icon, |row| {
+        .when(is_recycle_bin, |row| {
             row.on_prepaint_child(move |_bounds, _window, cx| {
                 recycle_icon_app.update(cx, |this, _cx| {
                     this.request_recycle_bin_status(false);
@@ -4604,7 +4720,7 @@ fn virtual_nav_row(
         .child(RowInk::new(label, RowIcon::None, content, windows_theme).into_element())
         .map(|row| {
             // Recycle Bin row doubles as a drop target (drop = send to trash).
-            if loc == Location::RecycleBin {
+            if is_recycle_bin {
                 row.on_prepaint_child(drag_hover_recorder_with_drop(
                     hover_id,
                     DragHoverKind::Nav,
@@ -4628,7 +4744,13 @@ fn virtual_nav_row(
                 this.navigate_to(tile, loc, NavKind::Push);
                 cx.notify();
             });
-        })
+        });
+    if is_recycle_bin {
+        row.context_menu(|menu, _window, _cx| recycle_bin_context_menu(menu))
+            .into_any_element()
+    } else {
+        row.into_any_element()
+    }
 }
 
 /// Row for a configured cloud remote. Status label on the right; click opens access/mount.
@@ -4817,6 +4939,93 @@ fn cloud_remote_row(
                 }
                 menu
             }
+        })
+}
+
+/// A share opened through the OS (`\\server\share`). Unlike `nav_row` it never
+/// asks the shell for an icon (a powered-off NAS would stall that worker), and
+/// right-click offers removal instead of the shell menu.
+#[cfg(feature = "provider-host")]
+fn network_share_row(
+    share: atlas_model::network_share::NetworkShare,
+    app: &Entity<AtlasApp>,
+    style: SidebarStyle,
+    active: bool,
+) -> impl IntoElement {
+    let SidebarStyle {
+        hover,
+        active_bg,
+        fg,
+        windows_theme,
+        ..
+    } = style;
+    let content = if active { style.active_fg } else { fg };
+    let path = PathBuf::from(&share.path);
+    let drop_app = app.clone();
+    let drop_path = path.clone();
+    let open_app = app.clone();
+    let open_path = path.clone();
+    let remove_path = share.path.clone();
+    h_flex()
+        .id(SharedString::from(format!("network-share-{}", share.path)))
+        .w_full()
+        .h(crate::ui::rem_px(if windows_theme { 28.0 } else { 24.0 }))
+        .block_mouse_except_scroll()
+        .px_2()
+        .gap(crate::ui::rem_px(if windows_theme { 10.0 } else { 8.0 }))
+        .items_center()
+        .rounded(px(7.))
+        .cursor_pointer()
+        .text_color(content)
+        .when(active, |s| {
+            s.bg(active_bg).font_weight(gpui::FontWeight::MEDIUM)
+        })
+        .when(!active, |s| s.hover(|h| h.bg(hover)))
+        .child(
+            RowInk::new(
+                share.name.clone(),
+                RowIcon::Theme(AtlasIcon::HardDrives, content),
+                content,
+                windows_theme,
+            )
+            .into_element(),
+        )
+        .on_prepaint_child(drag_hover_recorder_with_drop(
+            DragHoverId::Sidebar(format!("network-share-{}", share.path)),
+            DragHoverKind::Folder,
+            DragHoverCommand::NavigatePath(path.clone()),
+            DragHoverDropCommand::TransferTo(path),
+            app,
+        ))
+        .on_drop::<DraggedFiles>(move |d, window, cx| {
+            if !is_sidebar_drop_allowed(&drop_app, window.mouse_position(), cx) {
+                return;
+            }
+            let paths = d.paths.clone();
+            drop_app.update(cx, |this, cx| {
+                this.execute_drag_hover_drop_command(
+                    DragHoverDropCommand::TransferTo(drop_path.clone()),
+                    paths,
+                    true,
+                );
+                cx.notify();
+            });
+        })
+        .on_click(move |_ev, _window, cx| {
+            let path = open_path.clone();
+            open_app.update(cx, |this, cx| {
+                let tile = this.state.focused_tile;
+                this.navigate(tile, path);
+                cx.notify();
+            });
+        })
+        .context_menu(move |menu, _window, _cx| {
+            menu.menu(
+                rust_i18n::t!("cloud_ctx_remove"),
+                Box::new(RemoveNetworkShare {
+                    path: remove_path.clone(),
+                }),
+            )
         })
 }
 

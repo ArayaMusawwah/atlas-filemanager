@@ -597,7 +597,9 @@ impl Element for MillerDgElement {
                 base_scroll.set_line_scroll_height(px(row_h));
                 if base_scroll.update_scroll_geometry(col_slots.body_slot.to_bounds(bounds.origin),
                     size(px(col_slots.body_slot.w), px(content_h)), cx.background_executor().now()) {
-                    window.on_next_frame(|window, _| window.refresh());
+                    // Notify only this pane's view; a window refresh re-renders
+                    // the sidebar and inspector on every smooth-scroll frame.
+                    window.request_animation_frame();
                 }
                 let max_scroll_y = app.file_scroll_max(content_h, body_h);
                 crate::ui::dg::scroll::apply_deferred(&scroll, true, body_h, max_scroll_y, |row| {

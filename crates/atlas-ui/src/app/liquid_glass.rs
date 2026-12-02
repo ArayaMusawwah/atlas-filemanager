@@ -6,7 +6,7 @@
 //! and standard GPUI views (miller, list, inspector, etc.).
 
 use std::collections::HashMap;
-use std::sync::Arc;
+use std::sync::{Arc, RwLock};
 
 use atlas_model::file_entry::FileKind;
 use gpui::RenderImage;
@@ -29,53 +29,66 @@ const ALL_ICONS: &[FileTypeIcon] = &[
     FileTypeIcon::Presentation,
 ];
 
-pub(crate) struct LiquidGlassCache {
+#[derive(Default)]
+struct LiquidGlassStore {
     textures: HashMap<FileTypeIcon, Arc<MultiResIcon>>,
     /// Same art with darkened ink: the white glass vanishes on light surfaces.
     light_textures: HashMap<FileTypeIcon, Arc<MultiResIcon>>,
+}
+
+#[derive(Clone)]
+pub(crate) struct LiquidGlassCache {
+    store: Arc<RwLock<LiquidGlassStore>>,
     fallback: Arc<MultiResIcon>,
 }
 
 impl LiquidGlassCache {
     pub(crate) fn new() -> Self {
-        let mut textures = HashMap::with_capacity(ALL_ICONS.len());
-        let mut light_textures = HashMap::with_capacity(ALL_ICONS.len());
-
-        for &kind in ALL_ICONS {
-            let path = kind.path();
-            if let Some(bytes) = liquid_glass_filetype(path) {
-                if let Some(tex) =
-                    decode_png_to_multi(bytes, [1.0; 3], AlphaMap::Gain(DARK_SURFACE_ALPHA))
-                {
-                    textures.insert(kind, tex);
-                }
-                if let Some(tex) = decode_png_to_multi(
-                    bytes,
-                    LIGHT_SURFACE_INK,
-                    AlphaMap::Curve(LIGHT_SURFACE_ALPHA_CURVE),
-                ) {
-                    light_textures.insert(kind, tex);
-                }
-            }
-        }
-
-        let fallback = textures
+        let store = decode_all_icons();
+        let fallback = store
+            .textures
             .get(&FileTypeIcon::File)
             .cloned()
             .unwrap_or_else(|| Arc::new(MultiResIcon::from_single(create_dummy_texture())));
 
         Self {
-            textures,
-            light_textures,
+            store: Arc::new(RwLock::new(store)),
             fallback,
         }
     }
 
+    /// Return an empty handle immediately and decode all 11 icons in parallel on
+    /// background threads, calling `on_ready` once populated. Hides PNG decode
+    /// and mipmap resampling completely off the UI startup critical path.
+    pub(crate) fn start_prewarm(on_ready: impl FnOnce() + Send + 'static) -> Self {
+        let store = Arc::new(RwLock::new(LiquidGlassStore::default()));
+        let fallback = Arc::new(MultiResIcon::from_single(create_dummy_texture()));
+        let target = store.clone();
+        let _ = std::thread::Builder::new()
+            .name("atlas-liquid-glass".into())
+            .spawn(move || {
+                let decoded = decode_all_icons();
+                let mut guard = target
+                    .write()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                *guard = decoded;
+                drop(guard);
+                on_ready();
+            });
+        Self { store, fallback }
+    }
+
     #[inline]
     pub(crate) fn multi_for(&self, icon: FileTypeIcon) -> Arc<MultiResIcon> {
-        self.textures
+        let guard = self
+            .store
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        guard
+            .textures
             .get(&icon)
             .cloned()
+            .or_else(|| guard.textures.get(&FileTypeIcon::File).cloned())
             .unwrap_or_else(|| self.fallback.clone())
     }
 
@@ -105,11 +118,58 @@ impl LiquidGlassCache {
     ) -> Arc<MultiResIcon> {
         let icon_kind = file_type_icon_kind(kind, extension);
         if light_surface {
-            if let Some(tex) = self.light_textures.get(&icon_kind) {
+            let guard = self
+                .store
+                .read()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            if let Some(tex) = guard.light_textures.get(&icon_kind) {
                 return tex.clone();
             }
         }
         self.multi_for(icon_kind)
+    }
+}
+
+fn decode_all_icons() -> LiquidGlassStore {
+    let worker_count = std::thread::available_parallelism()
+        .map_or(2, usize::from)
+        .clamp(1, 4);
+    let chunk_size = ALL_ICONS.len().div_ceil(worker_count);
+
+    let mut textures = HashMap::with_capacity(ALL_ICONS.len());
+    let mut light_textures = HashMap::with_capacity(ALL_ICONS.len());
+
+    std::thread::scope(|scope| {
+        let handles: Vec<_> = ALL_ICONS
+            .chunks(chunk_size)
+            .map(|chunk| {
+                scope.spawn(move || {
+                    let mut out = Vec::with_capacity(chunk.len());
+                    for &kind in chunk {
+                        if let Some(bytes) = liquid_glass_filetype(kind.path()) {
+                            if let Some((dark, light)) = decode_png_pair(bytes) {
+                                out.push((kind, dark, light));
+                            }
+                        }
+                    }
+                    out
+                })
+            })
+            .collect();
+
+        for handle in handles {
+            if let Ok(results) = handle.join() {
+                for (kind, dark, light) in results {
+                    textures.insert(kind, dark);
+                    light_textures.insert(kind, light);
+                }
+            }
+        }
+    });
+
+    LiquidGlassStore {
+        textures,
+        light_textures,
     }
 }
 
@@ -132,14 +192,10 @@ enum AlphaMap {
 /// Edge lengths of the pre-filtered tiers, matching `MultiResIcon::for_size`.
 const TIERS: [u32; 4] = [32, 64, 128, 256];
 
-/// Decode raw PNG bytes into mip tiers of straight-BGRA textures, scaling RGB per
-/// channel by `ink` (1.0 = original art) and remapping alpha.
-///
-/// Resamples the original premultiplied art first with CatmullRom (avoiding
-/// Lanczos3 ringing halos and avoiding magnifying post-curve stepped alpha),
-/// then applies the ink/alpha curve and edge color bleed so GPU bilinear
-/// sampling produces clean, fringe-free rounded silhouettes.
-fn decode_png_to_multi(bytes: &[u8], ink: [f32; 3], alpha: AlphaMap) -> Option<Arc<MultiResIcon>> {
+/// Decode raw PNG bytes once and resample each mip tier once, then derive both
+/// dark-surface and light-surface straight-BGRA textures from the shared
+/// premultiplied mip buffers.
+fn decode_png_pair(bytes: &[u8]) -> Option<(Arc<MultiResIcon>, Arc<MultiResIcon>)> {
     let mut img = image::load_from_memory(bytes).ok()?.to_rgba8();
 
     // Premultiply original alpha before resampling so transparent pixels never bleed.
@@ -154,49 +210,80 @@ fn decode_png_to_multi(bytes: &[u8], ink: [f32; 3], alpha: AlphaMap) -> Option<A
         ];
     }
 
-    let tier = |edge: u32| -> Option<Arc<RenderImage>> {
+    let finish_variant =
+        |premultiplied: &[u8], edge: u32, ink: [f32; 3], alpha: AlphaMap| -> Option<Arc<RenderImage>> {
+            let mut raw = premultiplied.to_vec();
+            for px in raw.chunks_exact_mut(4) {
+                let [pr, pg, pb, pa] = [px[0], px[1], px[2], px[3]];
+                if pa == 0 {
+                    px.copy_from_slice(&[0, 0, 0, 0]);
+                    continue;
+                }
+                let src_a = f32::from(pa) / 255.0;
+                let un = |v: u8, scale: f32| {
+                    ((f32::from(v) / src_a) * scale.min(1.0))
+                        .clamp(0.0, 255.0)
+                        .round() as u8
+                };
+                let out_a = match alpha {
+                    AlphaMap::Gain(gain) => src_a * gain,
+                    AlphaMap::Curve(exp) => src_a.powf(exp),
+                }
+                .clamp(0.0, 1.0);
+                let out_a_u8 = (out_a * 255.0).round() as u8;
+                if out_a_u8 == 0 {
+                    px.copy_from_slice(&[0, 0, 0, 0]);
+                } else {
+                    // R<->B swap: GPUI expects straight BGRA.
+                    px[0] = un(pb, ink[2]);
+                    px[1] = un(pg, ink[1]);
+                    px[2] = un(pr, ink[0]);
+                    px[3] = out_a_u8;
+                }
+            }
+            super::icon_loader::bleed_straight_edges(&mut raw, edge as usize);
+            let out = image::RgbaImage::from_raw(edge, edge, raw)?;
+            Some(Arc::new(RenderImage::new(vec![image::Frame::new(out)])))
+        };
+
+    let tier_pair = |edge: u32| -> Option<(Arc<RenderImage>, Arc<RenderImage>)> {
         let resized =
             image::imageops::resize(&img, edge, edge, image::imageops::FilterType::CatmullRom);
-        let mut raw = resized.into_raw();
-        for px in raw.chunks_exact_mut(4) {
-            let [pr, pg, pb, pa] = [px[0], px[1], px[2], px[3]];
-            if pa == 0 {
-                px.copy_from_slice(&[0, 0, 0, 0]);
-                continue;
-            }
-            let src_a = f32::from(pa) / 255.0;
-            let un = |v: u8, scale: f32| {
-                ((f32::from(v) / src_a) * scale.min(1.0))
-                    .clamp(0.0, 255.0)
-                    .round() as u8
-            };
-            let out_a = match alpha {
-                AlphaMap::Gain(gain) => src_a * gain,
-                AlphaMap::Curve(exp) => src_a.powf(exp),
-            }
-            .clamp(0.0, 1.0);
-            let out_a_u8 = (out_a * 255.0).round() as u8;
-            if out_a_u8 == 0 {
-                px.copy_from_slice(&[0, 0, 0, 0]);
-            } else {
-                // R<->B swap: GPUI expects straight BGRA.
-                px[0] = un(pb, ink[2]);
-                px[1] = un(pg, ink[1]);
-                px[2] = un(pr, ink[0]);
-                px[3] = out_a_u8;
-            }
-        }
-        super::icon_loader::bleed_straight_edges(&mut raw, edge as usize);
-        let out = image::RgbaImage::from_raw(edge, edge, raw)?;
-        Some(Arc::new(RenderImage::new(vec![image::Frame::new(out)])))
+        let premultiplied = resized.into_raw();
+        let dark = finish_variant(
+            &premultiplied,
+            edge,
+            [1.0; 3],
+            AlphaMap::Gain(DARK_SURFACE_ALPHA),
+        )?;
+        let light = finish_variant(
+            &premultiplied,
+            edge,
+            LIGHT_SURFACE_INK,
+            AlphaMap::Curve(LIGHT_SURFACE_ALPHA_CURVE),
+        )?;
+        Some((dark, light))
     };
 
-    Some(Arc::new(MultiResIcon {
-        small: tier(TIERS[0])?,
-        medium: tier(TIERS[1])?,
-        large: tier(TIERS[2])?,
-        full: tier(TIERS[3])?,
-    }))
+    let (d0, l0) = tier_pair(TIERS[0])?;
+    let (d1, l1) = tier_pair(TIERS[1])?;
+    let (d2, l2) = tier_pair(TIERS[2])?;
+    let (d3, l3) = tier_pair(TIERS[3])?;
+
+    Some((
+        Arc::new(MultiResIcon {
+            small: d0,
+            medium: d1,
+            large: d2,
+            full: d3,
+        }),
+        Arc::new(MultiResIcon {
+            small: l0,
+            medium: l1,
+            large: l2,
+            full: l3,
+        }),
+    ))
 }
 
 fn create_dummy_texture() -> Arc<RenderImage> {
@@ -212,7 +299,7 @@ mod tests {
     fn loads_all_eleven_liquid_glass_icons() {
         let cache = LiquidGlassCache::new();
         assert_eq!(
-            cache.textures.len(),
+            cache.store.read().unwrap().textures.len(),
             11,
             "All 11 Liquid Glass PNGs must decode"
         );

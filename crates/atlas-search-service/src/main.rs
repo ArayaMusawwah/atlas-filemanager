@@ -1,4 +1,6 @@
-#![cfg_attr(windows, windows_subsystem = "windows")]
+// Console subsystem on purpose: Atlas spawns `--console` with CREATE_NO_WINDOW,
+// and a windowless GUI-subsystem child keeps Windows' app-starting cursor
+// spinning for ~5 s after every launch.
 
 #[cfg(not(windows))]
 pub mod arena_index;

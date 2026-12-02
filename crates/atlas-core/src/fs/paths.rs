@@ -74,6 +74,51 @@ static WSL_ROOT_CACHE: OnceLock<Arc<Mutex<Option<(Instant, Vec<PathBuf>, bool)>>
     OnceLock::new();
 
 #[cfg(windows)]
+fn spawn_wsl_roots_refresh(
+    cache_arc: Arc<Mutex<Option<(Instant, Vec<PathBuf>, bool)>>>,
+    on_done: Option<Box<dyn FnOnce() + Send + 'static>>,
+) {
+    std::thread::spawn(move || {
+        let new_roots = list_wsl_roots_unc()
+            .into_iter()
+            .chain(list_wsl_roots_command())
+            .fold(Vec::new(), |mut roots, path| {
+                if !roots.contains(&path) {
+                    roots.push(path);
+                }
+                roots
+            });
+        let mut c = cache_arc
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        *c = Some((Instant::now(), new_roots, false));
+        if let Some(wake) = on_done {
+            wake();
+        }
+    });
+}
+
+/// Start discovering WSL distros on a background thread without blocking UI startup.
+#[cfg(windows)]
+pub fn warm_wsl_roots(on_done: impl FnOnce() + Send + 'static) {
+    let cache_arc = WSL_ROOT_CACHE
+        .get_or_init(|| Arc::new(Mutex::new(None)))
+        .clone();
+    let mut cache = cache_arc
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if cache.is_some() {
+        return;
+    }
+    *cache = Some((Instant::now(), Vec::new(), true));
+    drop(cache);
+    spawn_wsl_roots_refresh(cache_arc, Some(Box::new(on_done)));
+}
+
+#[cfg(not(windows))]
+pub fn warm_wsl_roots(_on_done: impl FnOnce() + Send + 'static) {}
+
+#[cfg(windows)]
 pub fn list_wsl_roots() -> Vec<PathBuf> {
     let cache_arc = WSL_ROOT_CACHE
         .get_or_init(|| Arc::new(Mutex::new(None)))
@@ -83,41 +128,21 @@ pub fn list_wsl_roots() -> Vec<PathBuf> {
         .unwrap_or_else(std::sync::PoisonError::into_inner);
 
     if let Some((last_update, roots, is_updating)) = &mut *cache {
-        if last_update.elapsed() < WSL_CACHE_TTL {
+        if last_update.elapsed() < WSL_CACHE_TTL || *is_updating {
             return roots.clone();
         }
-        if !*is_updating {
-            *is_updating = true;
-            let cache_clone = cache_arc.clone();
-            std::thread::spawn(move || {
-                let new_roots = list_wsl_roots_unc()
-                    .into_iter()
-                    .chain(list_wsl_roots_command())
-                    .fold(Vec::new(), |mut roots, path| {
-                        if !roots.contains(&path) {
-                            roots.push(path);
-                        }
-                        roots
-                    });
-                if let Some(mut c) = cache_clone.lock().or_else(atlas_model::sync::recover).ok() {
-                    *c = Some((Instant::now(), new_roots, false));
-                }
-            });
-        }
-        return roots.clone();
+        *is_updating = true;
+        let snapshot = roots.clone();
+        drop(cache);
+        spawn_wsl_roots_refresh(cache_arc, None);
+        return snapshot;
     }
 
-    let roots = list_wsl_roots_unc()
-        .into_iter()
-        .chain(list_wsl_roots_command())
-        .fold(Vec::new(), |mut roots, path| {
-            if !roots.contains(&path) {
-                roots.push(path);
-            }
-            roots
-        });
-    *cache = Some((Instant::now(), roots.clone(), false));
-    roots
+    // Never block the first render spawning `wsl.exe --list --quiet`.
+    *cache = Some((Instant::now(), Vec::new(), true));
+    drop(cache);
+    spawn_wsl_roots_refresh(cache_arc, None);
+    Vec::new()
 }
 
 #[cfg(windows)]

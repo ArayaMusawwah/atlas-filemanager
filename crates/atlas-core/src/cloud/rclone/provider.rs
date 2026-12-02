@@ -22,6 +22,36 @@ fn is_unc(p: &Path) -> bool {
     p.to_string_lossy().starts_with(r"\\")
 }
 
+/// FUSE on Unix mounts over an existing directory. WinFsp creates a directory
+/// mount point itself and rclone rejects one that already exists, so only the
+/// parent is created there and an empty folder left by an earlier version is
+/// removed first. A live mount is a reparse point and is left untouched.
+async fn prepare_mount_point(mount_point: &Path) -> anyhow::Result<()> {
+    if cfg!(windows) {
+        if let Some(parent) = mount_point.parent() {
+            tokio::fs::create_dir_all(parent)
+                .await
+                .context("create mounts folder")?;
+        }
+        let Ok(meta) = tokio::fs::symlink_metadata(mount_point).await else {
+            return Ok(());
+        };
+        if !meta.is_dir() {
+            return Ok(());
+        }
+        tokio::fs::remove_dir(mount_point).await.with_context(|| {
+            format!(
+                "mount folder {} is in use or not empty",
+                mount_point.display()
+            )
+        })
+    } else {
+        tokio::fs::create_dir_all(mount_point)
+            .await
+            .context("create mount point")
+    }
+}
+
 fn speedup_config() -> Value {
     json!({
         "Immutable": true,
@@ -668,9 +698,7 @@ impl CloudProvider for RcloneProvider {
     }
 
     async fn mount(&self, id: &str, mount_point: &Path) -> anyhow::Result<()> {
-        tokio::fs::create_dir_all(mount_point)
-            .await
-            .context("create mount point")?;
+        prepare_mount_point(mount_point).await?;
         self.rc
             .mount(
                 &format!("{id}:"),
@@ -735,4 +763,28 @@ const fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
     let doy = (153 * (if m > 2 { m - 3 } else { m + 9 }) + 2) / 5 + d - 1;
     let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
     era * 146_097 + doe - 719_468
+}
+
+#[cfg(all(test, windows))]
+mod tests {
+    use super::prepare_mount_point;
+
+    #[tokio::test]
+    async fn windows_mount_point_must_not_exist_before_mounting() {
+        let root = tempfile::tempdir().unwrap();
+        let fresh = root.path().join("mounts").join("drive");
+        prepare_mount_point(&fresh).await.unwrap();
+        assert!(fresh.parent().unwrap().is_dir());
+        assert!(!fresh.exists());
+
+        // An empty folder left by an earlier session made every mount fail.
+        std::fs::create_dir(&fresh).unwrap();
+        prepare_mount_point(&fresh).await.unwrap();
+        assert!(!fresh.exists());
+
+        std::fs::create_dir(&fresh).unwrap();
+        std::fs::write(fresh.join("keep.txt"), b"data").unwrap();
+        assert!(prepare_mount_point(&fresh).await.is_err());
+        assert!(fresh.join("keep.txt").exists());
+    }
 }

@@ -157,7 +157,9 @@ opt-level = 2
 opt-level = 1
 
 [profile.release]
-opt-level = 3
+# Size-optimize UI/GPUI crates (~35-45% smaller .text, faster cold disk/Defender
+# scan, better L1i locality); keep CPU-hot codecs and NTFS/MFT engines at O3 below.
+opt-level = "s"
 lto = "thin"
 codegen-units = 1
 # Function + line tables go to a separate atlas.pdb that is archived per
@@ -170,6 +172,18 @@ strip = "none"
 # error instead of killing the process. Panics that escape the UI thread still
 # terminate, through the crash reporter.
 panic = "unwind"
+
+[profile.release.package.atlas-win-space]
+opt-level = 3
+
+[profile.release.package.atlas-core]
+opt-level = 3
+
+[profile.release.package.image]
+opt-level = 3
+
+[profile.release.package.resvg]
+opt-level = 3
 
 # Iterative performance build: keeps release optimization and panic semantics,
 # but trades final-binary optimization for much faster atlas-ui recompiles.

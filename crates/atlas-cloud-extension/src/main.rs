@@ -1,4 +1,6 @@
-#![windows_subsystem = "windows"]
+// Console subsystem on purpose: Atlas spawns this sidecar with CREATE_NO_WINDOW,
+// and a windowless GUI-subsystem child keeps Windows' app-starting cursor
+// spinning for ~5 s after every launch.
 
 use anyhow::{Context as _, Result};
 use atlas_core::cloud::control::{OutcomeUnknown, TransferCancelled, TransferControl};

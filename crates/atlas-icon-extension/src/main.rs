@@ -1,5 +1,7 @@
-#![windows_subsystem = "windows"]
 #![allow(clippy::disallowed_methods)]
+// Console subsystem on purpose: Atlas spawns this sidecar with CREATE_NO_WINDOW,
+// and a windowless GUI-subsystem child keeps Windows' app-starting cursor
+// spinning for ~5 s after every launch.
 
 use anyhow::{Context as _, Result};
 use atlas_model::ext_model::{SidecarCommandRequest, SidecarCommandResponse};

@@ -35,15 +35,19 @@ pub mod cleanup;
 pub mod crash;
 pub mod data_protection;
 pub mod directory;
+pub mod drive_ops;
+pub mod fast_delete;
 pub mod integration;
 pub mod media;
 pub mod metadata;
 pub mod mft_space;
+pub mod network_share;
 pub mod ntfs;
 pub mod pdf;
 pub mod persistence;
 pub mod process_job;
 pub mod recycle;
+pub mod single_instance;
 pub mod storage;
 pub mod vault_driver;
 pub mod vault_safety;
@@ -118,7 +122,9 @@ pub fn copy_file2<F: FnMut(u64, u64)>(
         progress: &mut progress,
     };
     let mut flags = 0;
-    if source_len >= 1024 * 1024 * 1024 {
+    // Keep OS cache buffering active below 4 GiB — unbuffered I/O measured
+    // slower on NVMe/SSD for typical 128 MiB–2 GiB copies.
+    if source_len >= 4u64 * 1024 * 1024 * 1024 {
         flags |= COPY_FILE_NO_BUFFERING;
     }
     if source.to_string_lossy().starts_with(r"\\")

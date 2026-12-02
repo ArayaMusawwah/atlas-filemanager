@@ -163,9 +163,41 @@ pub fn save_session(tree: &atlas_model::layout_tree::Tree<TabData>) {
 }
 
 pub fn load_profiles() -> ProfileManager {
-    let profiles = read_or_default("profiles.json");
-    // Persist generated identities immediately, before any vault can reference them.
-    save_profiles(&profiles);
+    let path = config_dir().join("profiles.json");
+    let bytes = std::fs::read(&path).ok();
+    let needs_persist = match bytes.as_deref() {
+        Some(raw) => match serde_json::from_slice::<serde_json::Value>(raw) {
+            Ok(value) => value
+                .get("profiles")
+                .and_then(serde_json::Value::as_array)
+                .is_none_or(|profiles| {
+                    profiles.is_empty()
+                        || profiles.iter().any(|profile| {
+                            profile
+                                .get("id")
+                                .and_then(serde_json::Value::as_str)
+                                .is_none_or(str::is_empty)
+                        })
+                }),
+            Err(_) => true,
+        },
+        None => true,
+    };
+    let profiles: ProfileManager = bytes
+        .as_deref()
+        .and_then(|raw| match serde_json::from_slice(raw) {
+            Ok(value) => Some(value),
+            Err(e) => {
+                tracing::warn!("failed to parse {}: {e}", path.display());
+                None
+            }
+        })
+        .unwrap_or_default();
+    // Only write when profiles.json was missing/corrupt or any profile lacked a
+    // persisted identity; ordinary startups must not pay an atomic fsync.
+    if needs_persist {
+        save_profiles(&profiles);
+    }
     profiles
 }
 
@@ -268,6 +300,16 @@ pub fn load_cloud_remotes() -> Vec<crate::cloud::CloudRemote> {
 #[cfg(feature = "provider-host")]
 pub fn save_cloud_remotes(remotes: &[crate::cloud::CloudRemote]) {
     write_json("cloud_remotes.json", &remotes.to_vec());
+}
+
+/// SMB shares opened through the OS. Kept apart from `cloud_remotes.json` so
+/// older builds that don't know this kind still read their remotes.
+pub fn load_network_shares() -> Vec<atlas_model::network_share::NetworkShare> {
+    read_or_default("network_shares.json")
+}
+
+pub fn save_network_shares(shares: &[atlas_model::network_share::NetworkShare]) {
+    write_json("network_shares.json", &shares);
 }
 
 #[cfg(test)]

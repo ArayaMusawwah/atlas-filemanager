@@ -13,17 +13,20 @@ use atlas_model::preview_cache::ImageData;
 use atlas_model::tab::LoadState;
 
 impl App {
-    /// The initial layout is frame one. Queue only the bounded startup
-    /// sequence; after frame sixty the normal demand-driven loop can park.
-    pub(crate) fn schedule_startup_frames(window: &gpui::Window, frame: u8) {
-        window.on_next_frame(move |window, _cx| {
-            if frame == 60 {
-                #[cfg(windows)]
-                atlas_win_space::integration::free_unused_com_libraries();
-            } else {
-                Self::schedule_startup_frames(window, frame + 1);
-            }
-        });
+    /// Release unused COM DLLs once startup has settled, without forcing 60
+    /// back-to-back redraw frames (which kept `GetMessageW` busy and left the
+    /// Windows `IDC_APPSTARTING` loader cursor spinning after launch).
+    pub(crate) fn schedule_startup_cleanup(cx: &mut gpui::App) {
+        #[cfg(windows)]
+        cx.spawn(async move |cx| {
+            cx.background_executor()
+                .timer(std::time::Duration::from_secs(1))
+                .await;
+            atlas_win_space::integration::free_unused_com_libraries();
+        })
+        .detach();
+        #[cfg(not(windows))]
+        let _ = cx;
     }
 }
 
@@ -57,20 +60,16 @@ impl App {
         }
 
         if let Some(since) = self.inactive_since {
-            if since.elapsed() > std::time::Duration::from_secs(5) && !self.eco_cleared {
+            if since.elapsed() > std::time::Duration::from_secs(120) && !self.eco_cleared {
                 self.eco_cleared = true;
 
-                // Evict large GPU caches
+                // Evict large GPU caches only after sustained inactivity (2 min),
+                // never on brief Alt-Tab or unfocused side-by-side browsing.
                 self.preview_textures.clear();
                 self.multi_textures.clear();
                 self.thumb_textures.clear();
 
-                // Shrink FS allocations
-                for tab in self.state.tab_states.values_mut() {
-                    tab.entries = tab.entries.clone().into();
-                }
-
-                tracing::info!("eco_mode: Inactive for 5s. Evicted buffers & ran shrink_to_fit.");
+                tracing::info!("eco_mode: Inactive for 120s. Evicted GPU texture caches.");
             }
         }
     }
@@ -475,13 +474,34 @@ impl App {
             std::time::Duration::from_millis(2)
         };
 
-        // Drain icon channel first.
-        let mut icon_results = Vec::new();
-        for res in self.icon_rx.try_iter() {
+        // Drain high-priority directory/navigation/op results FIRST so icon
+        // bursts never starve incoming `DirListPreview` / `DirListed` events.
+        let mut results_len = 0;
+        let mut info = BgDrainInfo {
+            changed: false,
+            notify_all: false,
+            notify_panes: Vec::new(),
+        };
+        while let Ok(res) = self.rx.try_recv() {
+            results_len += 1;
+            let sub_info = self.process_bg_results(vec![res]);
+            info.changed |= sub_info.changed;
+            info.notify_all |= sub_info.notify_all;
+            info.notify_panes.extend(sub_info.notify_panes);
             if start.elapsed() > max_duration {
                 break;
             }
-            icon_results.push(res);
+        }
+
+        // Drain icon channel with remaining frame budget.
+        let mut icon_results = Vec::new();
+        if start.elapsed() < max_duration {
+            for res in self.icon_rx.try_iter() {
+                icon_results.push(res);
+                if start.elapsed() > max_duration {
+                    break;
+                }
+            }
         }
         let icon_len = icon_results.len();
         let icon_changed = !icon_results.is_empty();
@@ -492,25 +512,6 @@ impl App {
                 None => crate::icon_theme::IconState::Missing,
             };
             self.icon_cache.insert(key, state);
-        }
-
-        let mut results_len = 0;
-        let mut info = BgDrainInfo {
-            changed: false,
-            notify_all: false,
-            notify_panes: Vec::new(),
-        };
-        if start.elapsed() < max_duration {
-            while let Ok(res) = self.rx.try_recv() {
-                results_len += 1;
-                let sub_info = self.process_bg_results(vec![res]);
-                info.changed |= sub_info.changed;
-                info.notify_all |= sub_info.notify_all;
-                info.notify_panes.extend(sub_info.notify_panes);
-                if start.elapsed() > max_duration {
-                    break;
-                }
-            }
         }
         changed |= info.changed;
         let notify_panes_len = info.notify_panes.len();
@@ -561,12 +562,31 @@ impl App {
             std::time::Duration::from_millis(2)
         };
 
-        let mut icon_results = Vec::new();
-        for res in self.icon_rx.try_iter() {
+        let mut results_len = 0;
+        let mut info = BgDrainInfo {
+            changed: false,
+            notify_all: false,
+            notify_panes: Vec::new(),
+        };
+        while let Ok(res) = self.rx.try_recv() {
+            results_len += 1;
+            let sub_info = self.process_bg_results(vec![res]);
+            info.changed |= sub_info.changed;
+            info.notify_all |= sub_info.notify_all;
+            info.notify_panes.extend(sub_info.notify_panes);
             if start.elapsed() > max_duration {
                 break;
             }
-            icon_results.push(res);
+        }
+
+        let mut icon_results = Vec::new();
+        if start.elapsed() < max_duration {
+            for res in self.icon_rx.try_iter() {
+                icon_results.push(res);
+                if start.elapsed() > max_duration {
+                    break;
+                }
+            }
         }
         let icon_len = icon_results.len();
         let icon_changed = !icon_results.is_empty();
@@ -577,24 +597,6 @@ impl App {
                 None => crate::icon_theme::IconState::Missing,
             };
             self.icon_cache.insert(key, state);
-        }
-        let mut results_len = 0;
-        let mut info = BgDrainInfo {
-            changed: false,
-            notify_all: false,
-            notify_panes: Vec::new(),
-        };
-        if start.elapsed() < max_duration {
-            while let Ok(res) = self.rx.try_recv() {
-                results_len += 1;
-                let sub_info = self.process_bg_results(vec![res]);
-                info.changed |= sub_info.changed;
-                info.notify_all |= sub_info.notify_all;
-                info.notify_panes.extend(sub_info.notify_panes);
-                if start.elapsed() > max_duration {
-                    break;
-                }
-            }
         }
         changed |= info.changed;
         let notify_panes_len = info.notify_panes.len();

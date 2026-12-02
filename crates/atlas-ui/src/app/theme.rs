@@ -291,14 +291,6 @@ impl App {
 
         let wants_backdrop = resolved_name.ends_with(Self::GLASS_SUFFIX);
 
-        // Enable the OS backdrop for explicit glass themes. This is Atlas'
-        // equivalent of Zed's `background.appearance=blurred`.
-        window.set_background_appearance(if wants_backdrop {
-            WindowBackgroundAppearance::Blurred
-        } else {
-            WindowBackgroundAppearance::Opaque
-        });
-
         // Persist the normalized name so the migration is one-time and sticky.
         if let Some(name) = persisted_theme_name(
             &self.state.profiles.active().theme,
@@ -319,8 +311,16 @@ impl App {
         }
         // Solid themes may still use a translucent canvas (e.g. Atlas Ember's
         // sidebar/preview): blur the desktop behind it, keep the cards opaque.
-        if !wants_backdrop && Theme::global(cx).colors.background.alpha < 0.999 {
-            window.set_background_appearance(WindowBackgroundAppearance::Blurred);
+        let needs_translucent_solid =
+            !wants_backdrop && Theme::global(cx).colors.background.alpha < 0.999;
+        // Apply the final OS backdrop in a single call (never Opaque -> Blurred)
+        // so DWM composition does not flash on startup or theme reload.
+        window.set_background_appearance(if wants_backdrop || needs_translucent_solid {
+            WindowBackgroundAppearance::Blurred
+        } else {
+            WindowBackgroundAppearance::Opaque
+        });
+        if needs_translucent_solid {
             apply_translucent_solid_material(
                 &mut Theme::global_mut(cx).colors,
                 self.state.settings.glass_opacity,

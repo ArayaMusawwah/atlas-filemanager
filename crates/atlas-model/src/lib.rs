@@ -19,6 +19,7 @@ pub mod file_entry;
 pub mod grouping;
 pub mod layout_tree;
 pub mod location;
+pub mod network_share;
 pub mod ops;
 pub mod overlay;
 pub mod pane;

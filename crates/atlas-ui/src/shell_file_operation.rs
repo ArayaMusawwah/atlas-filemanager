@@ -617,6 +617,155 @@ pub(crate) async fn transfer_with_fallback(
     tokio::join!(core, forward);
 }
 
+fn execute_delete_batch_sta(
+    sources: Vec<PathBuf>,
+    recycle: bool,
+    owner: Option<isize>,
+    cancel: Arc<AtomicBool>,
+    interactive: bool,
+) -> (Vec<PathBuf>, Vec<OpError>) {
+    let mut completed = Vec::new();
+    let mut errors = Vec::new();
+    if sources.is_empty() {
+        return (completed, errors);
+    }
+    let init = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok() };
+    if let Err(err) = init {
+        for path in sources {
+            errors.push(OpError {
+                path,
+                kind: error_kind(&err),
+            });
+        }
+        return (completed, errors);
+    }
+    let _apartment = Apartment;
+    let operation_api: windows::core::Result<IFileOperation> =
+        unsafe { CoCreateInstance(&FileOperation, None, CLSCTX_ALL) };
+    let Ok(operation_api) = operation_api else {
+        let err = operation_api.unwrap_err();
+        for path in sources {
+            errors.push(OpError {
+                path,
+                kind: error_kind(&err),
+            });
+        }
+        return (completed, errors);
+    };
+
+    let mut flags = FOF_NOCONFIRMMKDIR;
+    if recycle {
+        flags |= FOF_ALLOWUNDO | FOFX_ADDUNDORECORD | FOFX_RECYCLEONDELETE | FOF_NOCONFIRMATION | FOF_WANTNUKEWARNING;
+    } else {
+        flags |= FOF_NOCONFIRMATION;
+    }
+    if interactive {
+        flags |= FOFX_SHOWELEVATIONPROMPT;
+    } else {
+        flags |= FOF_SILENT | FOF_NOERRORUI | FOF_NOCONFIRMATION;
+    }
+    if let Err(err) = unsafe {
+        operation_api.SetOperationFlags(flags).and_then(|()| {
+            if let Some(owner) = owner {
+                operation_api.SetOwnerWindow(HWND(owner as *mut _))
+            } else {
+                Ok(())
+            }
+        })
+    } {
+        for path in sources {
+            errors.push(OpError {
+                path,
+                kind: error_kind(&err),
+            });
+        }
+        return (completed, errors);
+    }
+
+    let mut queued: Vec<(PathBuf, Arc<Mutex<ItemResult>>)> = Vec::with_capacity(sources.len());
+    for source in sources {
+        if cancel.load(Ordering::Relaxed) {
+            errors.push(OpError {
+                path: source,
+                kind: OpErrorKind::Cancelled,
+            });
+            continue;
+        }
+        let source_wide = wide(source.as_os_str());
+        let item: windows::core::Result<IShellItem> =
+            unsafe { SHCreateItemFromParsingName(PCWSTR(source_wide.as_ptr()), None) };
+        let Ok(item) = item else {
+            errors.push(OpError {
+                path: source,
+                kind: error_kind(&item.unwrap_err()),
+            });
+            continue;
+        };
+        let state = Arc::new(Mutex::new(ItemResult::default()));
+        let sink: IFileOperationProgressSink = Progress {
+            source: item.clone(),
+            state: state.clone(),
+            cancel: cancel.clone(),
+        }
+        .into();
+        if let Err(err) = unsafe { operation_api.DeleteItem(&item, &sink) } {
+            errors.push(OpError {
+                path: source,
+                kind: error_kind(&err),
+            });
+            continue;
+        }
+        queued.push((source, state));
+    }
+
+    if !queued.is_empty() {
+        let perform_res = unsafe { operation_api.PerformOperations() };
+        let aborted = unsafe { operation_api.GetAnyOperationsAborted() }
+            .is_ok_and(|b| b.as_bool());
+        for (path, state) in queued {
+            let item_hr = state
+                .lock()
+                .ok()
+                .and_then(|s| s.failure.or(s.result));
+            match item_hr {
+                Some(hr) if hr.is_ok() && hr != COPYENGINE_S_USER_IGNORED => {
+                    completed.push(path);
+                }
+                Some(hr) if hr == COPYENGINE_S_USER_IGNORED => {
+                    errors.push(OpError {
+                        path,
+                        kind: OpErrorKind::Cancelled,
+                    });
+                }
+                Some(hr) => {
+                    errors.push(OpError {
+                        path,
+                        kind: error_kind(&windows::core::Error::from_hresult(hr)),
+                    });
+                }
+                None if aborted || cancel.load(Ordering::Relaxed) => {
+                    errors.push(OpError {
+                        path,
+                        kind: OpErrorKind::Cancelled,
+                    });
+                }
+                None => match &perform_res {
+                    Ok(()) if !path.exists() => completed.push(path),
+                    Ok(()) => errors.push(OpError {
+                        path,
+                        kind: OpErrorKind::Cancelled,
+                    }),
+                    Err(err) => errors.push(OpError {
+                        path,
+                        kind: error_kind(err),
+                    }),
+                },
+            }
+        }
+    }
+    (completed, errors)
+}
+
 pub(crate) async fn delete_files(
     paths: Vec<PathBuf>,
     recycle: bool,
@@ -629,15 +778,9 @@ pub(crate) async fn delete_files(
     use atlas_model::app_state::BgResult;
     let mut errors = Vec::new();
     let mut completed = Vec::new();
-    let total = paths.len() as u64;
-    for (index, path) in paths.into_iter().enumerate() {
-        if cancel.load(Ordering::Relaxed) {
-            errors.push(OpError {
-                path,
-                kind: OpErrorKind::Cancelled,
-            });
-            break;
-        }
+    let mut eligible = Vec::with_capacity(paths.len());
+
+    for path in paths {
         if recycle && atlas_core::fs::paths::wsl_distro_name(&path).is_some() {
             errors.push(OpError {
                 path,
@@ -645,36 +788,102 @@ pub(crate) async fn delete_files(
             });
             continue;
         }
-        let _ = tx.send(BgResult::OpProgress {
-            id,
-            done: index as u64,
-            total,
-            bytes_done: 0,
-            bytes_total: 0,
-            current_file: path.clone(),
-        });
-        let operation = Operation::Delete {
-            source: path.clone(),
-            recycle,
-        };
-        let flag = cancel.clone();
-        let result =
-            tokio::task::spawn_blocking(move || execute(operation, owner, flag, true)).await;
-        match result {
-            Ok(Ok(_)) => completed.push(path),
-            Ok(Err(error)) => {
-                let cancelled = error.kind == OpErrorKind::Cancelled;
-                errors.push(error);
-                if cancelled {
-                    break;
+        eligible.push(path);
+    }
+
+    // Separate private vault paths (must go through shell/permanent path without fast NTFS recycle).
+    let (mut fast_paths, mut fallback): (Vec<PathBuf>, Vec<PathBuf>) = eligible
+        .into_iter()
+        .partition(|p| !atlas_core::vault::live::is_private(p));
+
+    if !fast_paths.is_empty() && !cancel.load(Ordering::Relaxed) {
+        let tx_progress = tx.clone();
+        let cancel_fast = cancel.clone();
+        let fast_report = tokio::task::spawn_blocking(move || {
+            let mut report_progress = |done: u64, total: u64, current: &Path| {
+                let _ = tx_progress.send(BgResult::OpProgress {
+                    id,
+                    done,
+                    total,
+                    bytes_done: 0,
+                    bytes_total: 0,
+                    current_file: current.to_path_buf(),
+                });
+            };
+            if recycle {
+                atlas_win_space::fast_delete::recycle_fast(
+                    &fast_paths,
+                    &cancel_fast,
+                    &mut report_progress,
+                )
+            } else {
+                atlas_win_space::fast_delete::delete_permanent_parallel(
+                    &fast_paths,
+                    &cancel_fast,
+                    &mut report_progress,
+                )
+            }
+        })
+        .await;
+
+        match fast_report {
+            Ok(report) => {
+                completed.extend(report.completed);
+                fallback.extend(report.fallback);
+                if report.cancelled {
+                    errors.push(OpError {
+                        path: PathBuf::new(),
+                        kind: OpErrorKind::Cancelled,
+                    });
                 }
             }
-            Err(error) => errors.push(OpError {
-                path,
-                kind: OpErrorKind::Msg(error.to_string()),
-            }),
+            Err(err) => {
+                errors.push(OpError {
+                    path: PathBuf::new(),
+                    kind: OpErrorKind::Msg(err.to_string()),
+                });
+            }
+        }
+    } else if !fast_paths.is_empty() {
+        fallback.append(&mut fast_paths);
+    }
+
+    // Escalate any remaining items (locked, needs UAC, non-NTFS/removable recycle, vault)
+    // in ONE batched STA IFileOperation session instead of spawning one thread per file.
+    if !fallback.is_empty() && !cancel.load(Ordering::Relaxed) {
+        if let Some(first) = fallback.first() {
+            let _ = tx.send(BgResult::OpProgress {
+                id,
+                done: completed.len() as u64,
+                total: (completed.len() + fallback.len()) as u64,
+                bytes_done: 0,
+                bytes_total: 0,
+                current_file: first.clone(),
+            });
+        }
+        let flag = cancel.clone();
+        let batch_result = tokio::task::spawn_blocking(move || {
+            std::thread::Builder::new()
+                .name("atlas-shell-delete-batch".into())
+                .spawn(move || execute_delete_batch_sta(fallback, recycle, owner, flag, true))
+                .ok()
+                .and_then(|h| h.join().ok())
+        })
+        .await;
+        match batch_result {
+            Ok(Some((batch_ok, batch_err))) => {
+                completed.extend(batch_ok);
+                errors.extend(batch_err);
+            }
+            _ => {
+                errors.push(OpError {
+                    path: PathBuf::new(),
+                    kind: OpErrorKind::Msg("Windows shell delete batch worker failed".into()),
+                });
+            }
         }
     }
+
     if !completed.is_empty() {
         let _ = tx.send(BgResult::PathsDeleted(completed));
     }

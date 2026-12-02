@@ -702,6 +702,21 @@ impl App {
         }
     }
 
+    /// Insert a new tab in `pane_id`'s container and navigate it to `location`
+    /// (supports virtual locations such as `Location::RecycleBin`).
+    pub(crate) fn open_new_tab_location(&mut self, pane_id: TileId, location: Location) {
+        let mut tab_data = TabData::with_view(
+            location.display_path(),
+            self.state.settings.view_mode.clone(),
+            self.state.settings.thumbnail_size,
+            self.state.settings.show_inspector,
+        );
+        tab_data.location = location.clone();
+        if let Some(new_tile_id) = self.insert_tab(pane_id, tab_data) {
+            self.navigate_to(new_tile_id, location, crate::app::nav::NavKind::Push);
+        }
+    }
+
     /// Show every file carrying `tag` in the requested pane.
     pub(crate) fn open_tag_results(&mut self, pane_id: TileId, tag: TagId) {
         self.navigate_to(pane_id, Location::Tag(tag), crate::app::nav::NavKind::Push);

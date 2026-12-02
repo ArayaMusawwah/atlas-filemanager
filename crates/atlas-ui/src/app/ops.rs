@@ -287,6 +287,11 @@ impl App {
         else {
             return;
         };
+        self.paste_shortcuts_to(dest);
+    }
+
+    #[cfg(windows)]
+    pub(crate) fn paste_shortcuts_to(&mut self, dest: std::path::PathBuf) {
         let Some(files) = crate::dnd::windows::ole_clipboard::get_clipboard_files() else {
             return;
         };

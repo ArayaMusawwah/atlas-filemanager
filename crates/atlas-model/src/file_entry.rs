@@ -73,6 +73,14 @@ impl EntryDirectory {
             file_ids: Arc::default(),
         })
     }
+
+    /// Replace the directory-wide 128-bit file ID table in a single lock acquisition.
+    pub fn set_file_ids(&self, ids: Vec<u128>) {
+        *self
+            .file_ids
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = ids;
+    }
 }
 
 /// A directory row occupies at most 64 bytes, including a small inline filename.
@@ -135,6 +143,41 @@ impl FileEntry {
             directory,
             size_bytes: data.size.unwrap_or(0),
             file_id_index: u32::MAX,
+            flags,
+        }
+    }
+
+    /// Fast constructor for native directory enumeration where `name` is already
+    /// a direct child of `directory.parent` and `file_id_index` is pre-assigned
+    /// in a batch table, avoiding per-entry `PathBuf` allocations and `RwLock` writes.
+    #[allow(clippy::too_many_arguments)]
+    pub fn from_native_entry(
+        name: CompactString,
+        kind: FileKind,
+        size: Option<u64>,
+        modified: Option<SystemTime>,
+        is_hidden: bool,
+        is_symlink: bool,
+        directory: Arc<EntryDirectory>,
+        attributes: u32,
+        file_id_index: u32,
+        reparse_tag: u32,
+    ) -> Self {
+        let mut flags = u16::from(kind == FileKind::Dir)
+            | (u16::from(kind == FileKind::Symlink || is_symlink) << 1)
+            | (u16::from(is_hidden) << 2)
+            | (u16::from(attributes & 1 != 0) << 3)
+            | (u16::from(attributes & (0x0040_0000 | 0x0004_0000 | 0x0000_1000) != 0) << 4)
+            | (u16::from(size.is_some()) << 5);
+        if reparse_tag & !0x0000_f000 == 0x9000_001a || reparse_tag == 0x8000_0021 {
+            flags |= 1 << 4;
+        }
+        Self {
+            name,
+            modified,
+            directory,
+            size_bytes: size.unwrap_or(0),
+            file_id_index,
             flags,
         }
     }

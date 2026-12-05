@@ -1,24 +1,9 @@
-<p align="center">
-  <a href="../../README.md">English</a> ·
-  <a href="README.es.md">Español</a> ·
-  <a href="README.zh-CN.md">简体中文</a> ·
-  <a href="README.zh-TW.md">繁體中文</a> ·
-  <b>日本語</b> ·
-  <a href="README.ko.md">한국어</a> ·
-  <a href="README.de.md">Deutsch</a> ·
-  <a href="README.fr.md">Français</a> ·
-  <a href="README.pt-BR.md">Português (Brasil)</a> ·
-  <a href="README.ru.md">Русский</a>
-</p>
-
-<br>
-
 <div align="center">
-  <a href="https://atlasnative.com"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/mark-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/mark-light.svg"><img src="../images/readme/mark-dark.svg" alt="Atlas" width="44" height="44"></picture></a>
-  <br><br>
-  <h3>思考の速さで動く<br>ファイルマネージャー。</h3>
-  <p>ネイティブ、GPU アクセラレーション、ローカルファースト — Windows と Linux のために Rust と GPUI で構築。</p>
+  <a href="https://atlasnative.com"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/hero-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/hero-light.webp"><img src="../images/readme/hero-dark.webp" alt="Atlas ファイルマネージャーウィンドウ" width="100%"></picture></a>
   <br>
+  <h3>思考の速さで動くファイルマネージャー。</h3>
+  <p>ネイティブ、GPU アクセラレーション、ローカルファースト — Windows と Linux のために Rust と GPUI で構築。</p>
+  <p><sub><a href="../../README.md">English</a> · <a href="README.es.md">Español</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <b>日本語</b> · <a href="README.ko.md">한국어</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a></sub></p>
   <p>
     <a href="https://apps.microsoft.com/detail/9MX95D1GDMR3">Microsoft Store</a>
     &nbsp;&nbsp;·&nbsp;&nbsp;
@@ -30,8 +15,6 @@
     &nbsp;&nbsp;·&nbsp;&nbsp;
     <a href="https://discord.gg/aeAvQ27bgG">Discord</a>
   </p>
-  <br>
-  <a href="https://atlasnative.com"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/hero-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/hero-light.webp"><img src="../images/readme/hero-dark.webp" alt="Atlas ファイルマネージャーウィンドウ" width="100%"></picture></a>
 </div>
 
 <br>
@@ -84,42 +67,52 @@
 <table>
 <tr>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-views-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-views-light.svg"><img src="../images/readme/feat-views-dark.svg" alt="ペインごとに選べる 5 つのビュー" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-views-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-views-light.webp"><img src="../images/readme/render-views-dark.webp" alt="ペインごとに選べる 5 つのビュー" width="100%"></picture>
 <p><strong>ペインごとに選べる 5 つのビュー</strong><br>グリッド、リスト、詳細、ミラーカラム、ツリーを切り替え。タブや分割ペインごとに表示形式を記憶します。</p>
 </td>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-tabs-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-tabs-light.svg"><img src="../images/readme/feat-tabs-dark.svg" alt="タブ、分割ペイン、セッション自動復元" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-tabs-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-tabs-light.webp"><img src="../images/readme/render-tabs-dark.webp" alt="タブ、分割ペイン、セッション自動復元" width="100%"></picture>
 <p><strong>タブ、分割ペイン、セッション自動復元</strong><br>任意のタブをドラッグして左右・上下に分割。開いているタブ・分割レイアウト・フォルダパスは再起動時に自動で保存・復元されます（閉じたタブの復元は <kbd>Ctrl+Shift+T</kbd>）。</p>
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-search-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-search-light.svg"><img src="../images/readme/feat-search-dark.svg" alt="約 9 ms のあいまい検索" width="100%"></picture>
-<p><strong>約 9 ms のあいまい検索</strong><br>バックグラウンドインデックスで数百万パスから瞬時に検索。<kbd>Ctrl+K</kbd> フォルダジャンプと <kbd>Ctrl+Shift+P</kbd> コマンドパレットも搭載。</p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-search-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-search-light.webp"><img src="../images/readme/render-search-dark.webp" alt="約 9 ms のあいまい検索" width="100%"></picture>
+<p><strong>約 9 ms のあいまい検索</strong><br>バックグラウンドインデックスで数百万パスから瞬時に検索。ライブプレビューと <kbd>Ctrl+K</kbd> フォルダジャンプに対応。</p>
 </td>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-convert-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-convert-light.svg"><img src="../images/readme/feat-convert-dark.svg" alt="オフライン形式変換" width="100%"></picture>
-<p><strong>オフライン形式変換</strong><br>画像・動画・音声・ドキュメントを右クリックメニューからローカルで変換。ファイルが外部へ送信されることはありません。</p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-convert-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-convert-light.webp"><img src="../images/readme/render-convert-dark.webp" alt="オフライン形式変換" width="100%"></picture>
+<p><strong>オフライン形式変換</strong><br>ラジアルホイールから画像・動画・音声・ドキュメントをローカル変換。ファイルが外部送信されることはありません。</p>
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-menus-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-menus-light.svg"><img src="../images/readme/feat-menus-dark.svg" alt="検索できるコンテキストメニュー" width="100%"></picture>
-<p><strong>検索できるコンテキストメニュー</strong><br>右クリックしてそのまま入力するだけで操作を絞り込み。Windows ネイティブシェル拡張にも対応。</p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-menus-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-menus-light.webp"><img src="../images/readme/render-menus-dark.webp" alt="コマンドパレットと検索できるメニュー" width="100%"></picture>
+<p><strong>コマンドパレットと検索できるメニュー</strong><br><kbd>Ctrl+Shift+P</kbd> で全操作を即座に絞り込み。右クリックメニューも入力で直接検索でき、Windows シェル拡張に対応。</p>
 </td>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-archives-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-archives-light.svg"><img src="../images/readme/feat-archives-dark.svg" alt="アーカイブをフォルダのように閲覧" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-archives-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-archives-light.webp"><img src="../images/readme/render-archives-dark.webp" alt="アーカイブをフォルダのように閲覧" width="100%"></picture>
 <p><strong>アーカイブをフォルダのように閲覧</strong><br>ZIP、RAR、7Z、TAR、ISO を展開せずにそのまま閲覧・検索・プレビューできます。</p>
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-preview-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-preview-light.svg"><img src="../images/readme/feat-preview-dark.svg" alt="クイックルックとドロップゾーン" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-preview-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-preview-light.webp"><img src="../images/readme/render-preview-dark.webp" alt="クイックルックとドロップゾーン" width="100%"></picture>
 <p><strong>クイックルックとドロップゾーン</strong><br><kbd>Space</kbd> キーで画像、PDF、Office、メディア、コードを即座にプレビュー。Drop Zone にファイルを一時置きして別フォルダへ移動できます。</p>
 </td>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-network-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-network-light.svg"><img src="../images/readme/feat-network-dark.svg" alt="クラウド、NAS、保護フォルダ、容量整理" width="100%"></picture>
-<p><strong>クラウド、NAS、保護フォルダ、容量整理</strong><br>Google Drive、OneDrive、Dropbox、SMB、SFTP、FTP、WebDAV をサイドバーに統合。パスワード保護やディスク使用量分析・クリーンアップも内蔵。</p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-storage-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-storage-light.webp"><img src="../images/readme/render-storage-dark.webp" alt="ディスク容量分析と安全なクリーンアップ" width="100%"></picture>
+<p><strong>ディスク容量分析と安全なクリーンアップ</strong><br>インタラクティブなツリーマップで容量の内訳を把握し、不要データを一度に安全に解放できます。</p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-network-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-network-light.webp"><img src="../images/readme/render-network-dark.webp" alt="クラウド、NAS、保護フォルダ" width="100%"></picture>
+<p><strong>クラウド、NAS、保護フォルダ</strong><br>Google Drive、OneDrive、Dropbox、SMB、SFTP、FTP、WebDAV をサイドバーに統合し、機密フォルダをパスワード保護できます。</p>
+</td>
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-themes-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-themes-light.webp"><img src="../images/readme/render-themes-dark.webp" alt="ライブ Light / Dark テーマ" width="100%"></picture>
+<p><strong>ライブ Light / Dark テーマ</strong><br>内蔵の Light、Dark、Nord、Dracula、Rose Pine テーマをライブプレビュー付きで切替可能。VS Code アイコンパックにも対応。</p>
 </td>
 </tr>
 </table>
@@ -130,26 +123,26 @@
 <br>
 
 <table>
-  <tr>
-    <td width="50%"><img src="../images/screenshots/atlas-store-01-split.png" alt="Split panes and tabs" width="100%"></td>
-    <td width="50%"><img src="../images/screenshots/atlas-store-02-search.png" alt="Subfolder search with PDF preview" width="100%"></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="../images/screenshots/atlas-store-03-preview-img.png" alt="Image preview pane" width="100%"></td>
-    <td width="50%"><img src="../images/screenshots/atlas-store-04-convert.png" alt="Radial local format converter" width="100%"></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="../images/screenshots/atlas-store-05-palette.png" alt="Command palette" width="100%"></td>
-    <td width="50%"><img src="../images/screenshots/atlas-store-06-tree.png" alt="Tree view" width="100%"></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="../images/screenshots/atlas-store-07-archive.png" alt="Archive browsing" width="100%"></td>
-    <td width="50%"><img src="../images/screenshots/atlas-store-08-cloud.png" alt="Cloud and server connections" width="100%"></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="../images/screenshots/atlas-store-09-theme.png" alt="Light and dark themes" width="100%"></td>
-    <td width="50%"><img src="../images/screenshots/atlas-store-10-settings.png" alt="Settings and Win+E integration" width="100%"></td>
-  </tr>
+<tr>
+<td width="50%"><img src="../images/screenshots/atlas-store-01-split.png" alt="Split panes and tabs" width="100%"></td>
+<td width="50%"><img src="../images/screenshots/atlas-store-02-search.png" alt="Subfolder search with PDF preview" width="100%"></td>
+</tr>
+<tr>
+<td width="50%"><img src="../images/screenshots/atlas-store-03-preview-img.png" alt="Image preview pane" width="100%"></td>
+<td width="50%"><img src="../images/screenshots/atlas-store-04-convert.png" alt="Radial local format converter" width="100%"></td>
+</tr>
+<tr>
+<td width="50%"><img src="../images/screenshots/atlas-store-05-palette.png" alt="Command palette" width="100%"></td>
+<td width="50%"><img src="../images/screenshots/atlas-store-06-tree.png" alt="Tree view" width="100%"></td>
+</tr>
+<tr>
+<td width="50%"><img src="../images/screenshots/atlas-store-07-archive.png" alt="Archive browsing" width="100%"></td>
+<td width="50%"><img src="../images/screenshots/atlas-store-08-cloud.png" alt="Cloud and server connections" width="100%"></td>
+</tr>
+<tr>
+<td width="50%"><img src="../images/screenshots/atlas-store-09-theme.png" alt="Light and dark themes" width="100%"></td>
+<td width="50%"><img src="../images/screenshots/atlas-store-10-settings.png" alt="Settings and Win+E integration" width="100%"></td>
+</tr>
 </table>
 
 </details>
@@ -182,7 +175,7 @@ paru -S atlas-filemanager-bin
 
 > **対応プラットフォーム:** Windows 10/11 と Linux に対応済み、macOS は計画中です。
 >
-> **無料・オープンソース:** アカウント不要で無料利用できます。買い切りの **Founding License** で上限拡張（ペイン、プロファイル、クラウド接続、日次変換、一括リネーム）と独立開発の支援が可能です — [atlasnative.com/#pricing](https://atlasnative.com/#pricing)。
+> **無料・オープンソース:** アカウント不要で無料利用できます。買い切りの **Founding License** で上限拡張と独立開発の支援が可能です — [atlasnative.com/#pricing](https://atlasnative.com/#pricing)。
 
 <br>
 

@@ -1,24 +1,9 @@
-<p align="center">
-  <a href="../../README.md">English</a> ·
-  <a href="README.es.md">Español</a> ·
-  <a href="README.zh-CN.md">简体中文</a> ·
-  <a href="README.zh-TW.md">繁體中文</a> ·
-  <a href="README.ja.md">日本語</a> ·
-  <b>한국어</b> ·
-  <a href="README.de.md">Deutsch</a> ·
-  <a href="README.fr.md">Français</a> ·
-  <a href="README.pt-BR.md">Português (Brasil)</a> ·
-  <a href="README.ru.md">Русский</a>
-</p>
-
-<br>
-
 <div align="center">
-  <a href="https://atlasnative.com"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/mark-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/mark-light.svg"><img src="../images/readme/mark-dark.svg" alt="Atlas" width="44" height="44"></picture></a>
-  <br><br>
-  <h3>생각의 속도로 동작하는<br>파일 관리자.</h3>
-  <p>네이티브, GPU 가속, 로컬 우선 — Windows와 Linux를 위해 Rust와 GPUI로 제작되었습니다.</p>
+  <a href="https://atlasnative.com"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/hero-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/hero-light.webp"><img src="../images/readme/hero-dark.webp" alt="Atlas 파일 관리자 창" width="100%"></picture></a>
   <br>
+  <h3>생각의 속도로 동작하는 파일 관리자.</h3>
+  <p>네이티브, GPU 가속, 로컬 우선 — Windows와 Linux를 위해 Rust와 GPUI로 제작되었습니다.</p>
+  <p><sub><a href="../../README.md">English</a> · <a href="README.es.md">Español</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <b>한국어</b> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a></sub></p>
   <p>
     <a href="https://apps.microsoft.com/detail/9MX95D1GDMR3">Microsoft Store</a>
     &nbsp;&nbsp;·&nbsp;&nbsp;
@@ -30,8 +15,6 @@
     &nbsp;&nbsp;·&nbsp;&nbsp;
     <a href="https://discord.gg/aeAvQ27bgG">Discord</a>
   </p>
-  <br>
-  <a href="https://atlasnative.com"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/hero-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/hero-light.webp"><img src="../images/readme/hero-dark.webp" alt="Atlas 파일 관리자 창" width="100%"></picture></a>
 </div>
 
 <br>
@@ -84,42 +67,52 @@
 <table>
 <tr>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-views-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-views-light.svg"><img src="../images/readme/feat-views-dark.svg" alt="패널별 5가지 보기" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-views-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-views-light.webp"><img src="../images/readme/render-views-dark.webp" alt="패널별 5가지 보기" width="100%"></picture>
 <p><strong>패널별 5가지 보기</strong><br>그리드, 목록, 자세히, 밀러 열, 트리 보기를 전환하며 각 탭과 분할 패널이 레이아웃을 개별 기억합니다.</p>
 </td>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-tabs-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-tabs-light.svg"><img src="../images/readme/feat-tabs-dark.svg" alt="탭, 분할 패널 및 세션 자동 복원" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-tabs-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-tabs-light.webp"><img src="../images/readme/render-tabs-dark.webp" alt="탭, 분할 패널 및 세션 자동 복원" width="100%"></picture>
 <p><strong>탭, 분할 패널 및 세션 자동 복원</strong><br>탭을 끌어 수평·수직으로 분할할 수 있습니다. 열려 있던 탭, 분할 레이아웃, 경로가 재실행 시 자동으로 저장·복원됩니다 (<kbd>Ctrl+Shift+T</kbd>로 닫은 탭 다시 열기 지원).</p>
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-search-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-search-light.svg"><img src="../images/readme/feat-search-dark.svg" alt="즉시 퍼지 검색" width="100%"></picture>
-<p><strong>즉시 퍼지 검색</strong><br>백그라운드 인덱싱으로 수백만 경로를 ~9 ms 내에 검색하며 <kbd>Ctrl+K</kbd> 폴더 점프와 <kbd>Ctrl+Shift+P</kbd> 명령 팔레트를 제공합니다.</p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-search-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-search-light.webp"><img src="../images/readme/render-search-dark.webp" alt="즉시 퍼지 검색" width="100%"></picture>
+<p><strong>즉시 퍼지 검색</strong><br>백그라운드 인덱싱으로 수백만 경로를 ~9 ms 내에 검색하며 실시간 인라인 미리보기와 <kbd>Ctrl+K</kbd> 폴더 점프를 제공합니다.</p>
 </td>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-convert-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-convert-light.svg"><img src="../images/readme/feat-convert-dark.svg" alt="오프라인 로컬 포맷 변환" width="100%"></picture>
-<p><strong>오프라인 로컬 포맷 변환</strong><br>우클릭 메뉴에서 이미지, 영상, 오디오, 문서를 외부 업로드 없이 로컬에서 즉시 변환합니다.</p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-convert-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-convert-light.webp"><img src="../images/readme/render-convert-dark.webp" alt="오프라인 로컬 포맷 변환" width="100%"></picture>
+<p><strong>오프라인 로컬 포맷 변환</strong><br>방사형 휠에서 이미지, 영상, 오디오, 문서를 외부 업로드 없이 로컬에서 즉시 변환합니다.</p>
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-menus-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-menus-light.svg"><img src="../images/readme/feat-menus-dark.svg" alt="검색 가능한 컨텍스트 메뉴" width="100%"></picture>
-<p><strong>검색 가능한 컨텍스트 메뉴</strong><br>우클릭 후 바로 입력해 동작을 필터링하며 Windows 네이티브 셸 확장도 함께 지원합니다.</p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-menus-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-menus-light.webp"><img src="../images/readme/render-menus-dark.webp" alt="명령 팔레트 및 검색 가능한 메뉴" width="100%"></picture>
+<p><strong>명령 팔레트 및 검색 가능한 메뉴</strong><br><kbd>Ctrl+Shift+P</kbd>로 모든 작업과 단축키를 필터링하거나 우클릭 후 바로 입력해 Windows 셸 확장까지 검색합니다.</p>
 </td>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-archives-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-archives-light.svg"><img src="../images/readme/feat-archives-dark.svg" alt="압축 파일을 폴더처럼 탐색" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-archives-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-archives-light.webp"><img src="../images/readme/render-archives-dark.webp" alt="압축 파일을 폴더처럼 탐색" width="100%"></picture>
 <p><strong>압축 파일을 폴더처럼 탐색</strong><br>압축을 풀지 않고 ZIP, RAR, 7Z, TAR, ISO 내부를 바로 탐색, 검색, 미리보기합니다.</p>
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-preview-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-preview-light.svg"><img src="../images/readme/feat-preview-dark.svg" alt="빠른 미리보기 및 드롭 존" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-preview-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-preview-light.webp"><img src="../images/readme/render-preview-dark.webp" alt="빠른 미리보기 및 드롭 존" width="100%"></picture>
 <p><strong>빠른 미리보기 및 드롭 존</strong><br><kbd>Space</kbd>로 이미지, PDF, Office 문서, 미디어, 코드를 즉시 미리 보고, Drop Zone에 파일을 잠시 보관한 채 다른 폴더로 이동할 수 있습니다.</p>
 </td>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-network-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-network-light.svg"><img src="../images/readme/feat-network-dark.svg" alt="클라우드, NAS, 잠금 폴더 및 디스크 정리" width="100%"></picture>
-<p><strong>클라우드, NAS, 잠금 폴더 및 디스크 정리</strong><br>Google Drive, OneDrive, Dropbox, SMB, SFTP, FTP, WebDAV를 한 사이드바에 마운트하고, 비공개 폴더를 암호로 잠그며 디스크 공간을 분석·정리합니다.</p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-storage-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-storage-light.webp"><img src="../images/readme/render-storage-dark.webp" alt="디스크 공간 분석 및 안전한 정리" width="100%"></picture>
+<p><strong>디스크 공간 분석 및 안전한 정리</strong><br>인터랙티브 트리맵으로 드라이브 사용량을 한눈에 확인하고 기가바이트 단위의 공간을 안전하게 확보합니다.</p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-network-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-network-light.webp"><img src="../images/readme/render-network-dark.webp" alt="클라우드, NAS 및 암호 잠금 폴더" width="100%"></picture>
+<p><strong>클라우드, NAS 및 암호 잠금 폴더</strong><br>Google Drive, OneDrive, Dropbox, SMB, SFTP, FTP, WebDAV를 한 사이드바에 마운트하고 민감한 폴더를 암호로 잠급니다.</p>
+</td>
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-themes-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-themes-light.webp"><img src="../images/readme/render-themes-dark.webp" alt="실시간 라이트 & 다크 테마" width="100%"></picture>
+<p><strong>실시간 라이트 & 다크 테마</strong><br>기본 내장 Light, Dark, Nord, Dracula, Rose Pine 테마를 실시간 미리보기로 전환하며 VS Code 아이콘 팩을 지원합니다.</p>
 </td>
 </tr>
 </table>
@@ -130,26 +123,26 @@
 <br>
 
 <table>
-  <tr>
-    <td width="50%"><img src="../images/screenshots/atlas-store-01-split.png" alt="Split panes and tabs" width="100%"></td>
-    <td width="50%"><img src="../images/screenshots/atlas-store-02-search.png" alt="Subfolder search with PDF preview" width="100%"></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="../images/screenshots/atlas-store-03-preview-img.png" alt="Image preview pane" width="100%"></td>
-    <td width="50%"><img src="../images/screenshots/atlas-store-04-convert.png" alt="Radial local format converter" width="100%"></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="../images/screenshots/atlas-store-05-palette.png" alt="Command palette" width="100%"></td>
-    <td width="50%"><img src="../images/screenshots/atlas-store-06-tree.png" alt="Tree view" width="100%"></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="../images/screenshots/atlas-store-07-archive.png" alt="Archive browsing" width="100%"></td>
-    <td width="50%"><img src="../images/screenshots/atlas-store-08-cloud.png" alt="Cloud and server connections" width="100%"></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="../images/screenshots/atlas-store-09-theme.png" alt="Light and dark themes" width="100%"></td>
-    <td width="50%"><img src="../images/screenshots/atlas-store-10-settings.png" alt="Settings and Win+E integration" width="100%"></td>
-  </tr>
+<tr>
+<td width="50%"><img src="../images/screenshots/atlas-store-01-split.png" alt="Split panes and tabs" width="100%"></td>
+<td width="50%"><img src="../images/screenshots/atlas-store-02-search.png" alt="Subfolder search with PDF preview" width="100%"></td>
+</tr>
+<tr>
+<td width="50%"><img src="../images/screenshots/atlas-store-03-preview-img.png" alt="Image preview pane" width="100%"></td>
+<td width="50%"><img src="../images/screenshots/atlas-store-04-convert.png" alt="Radial local format converter" width="100%"></td>
+</tr>
+<tr>
+<td width="50%"><img src="../images/screenshots/atlas-store-05-palette.png" alt="Command palette" width="100%"></td>
+<td width="50%"><img src="../images/screenshots/atlas-store-06-tree.png" alt="Tree view" width="100%"></td>
+</tr>
+<tr>
+<td width="50%"><img src="../images/screenshots/atlas-store-07-archive.png" alt="Archive browsing" width="100%"></td>
+<td width="50%"><img src="../images/screenshots/atlas-store-08-cloud.png" alt="Cloud and server connections" width="100%"></td>
+</tr>
+<tr>
+<td width="50%"><img src="../images/screenshots/atlas-store-09-theme.png" alt="Light and dark themes" width="100%"></td>
+<td width="50%"><img src="../images/screenshots/atlas-store-10-settings.png" alt="Settings and Win+E integration" width="100%"></td>
+</tr>
 </table>
 
 </details>

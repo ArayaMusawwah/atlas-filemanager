@@ -1,24 +1,9 @@
-<p align="center">
-  <a href="../../README.md">English</a> ·
-  <a href="README.es.md">Español</a> ·
-  <a href="README.zh-CN.md">简体中文</a> ·
-  <b>繁體中文</b> ·
-  <a href="README.ja.md">日本語</a> ·
-  <a href="README.ko.md">한국어</a> ·
-  <a href="README.de.md">Deutsch</a> ·
-  <a href="README.fr.md">Français</a> ·
-  <a href="README.pt-BR.md">Português (Brasil)</a> ·
-  <a href="README.ru.md">Русский</a>
-</p>
-
-<br>
-
 <div align="center">
-  <a href="https://atlasnative.com"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/mark-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/mark-light.svg"><img src="../images/readme/mark-dark.svg" alt="Atlas" width="44" height="44"></picture></a>
-  <br><br>
-  <h3>檔案管理器，<br>快如思維。</h3>
-  <p>原生、GPU 加速、本機優先 — 使用 Rust 與 GPUI 為 Windows 與 Linux 打造。</p>
+  <a href="https://atlasnative.com"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/hero-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/hero-light.webp"><img src="../images/readme/hero-dark.webp" alt="Atlas 檔案管理器視窗" width="100%"></picture></a>
   <br>
+  <h3>檔案管理器，快如思維。</h3>
+  <p>原生、GPU 加速、本機優先 — 使用 Rust 與 GPUI 為 Windows 與 Linux 打造。</p>
+  <p><sub><a href="../../README.md">English</a> · <a href="README.es.md">Español</a> · <a href="README.zh-CN.md">简体中文</a> · <b>繁體中文</b> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a></sub></p>
   <p>
     <a href="https://apps.microsoft.com/detail/9MX95D1GDMR3">Microsoft Store</a>
     &nbsp;&nbsp;·&nbsp;&nbsp;
@@ -30,8 +15,6 @@
     &nbsp;&nbsp;·&nbsp;&nbsp;
     <a href="https://discord.gg/aeAvQ27bgG">Discord</a>
   </p>
-  <br>
-  <a href="https://atlasnative.com"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/hero-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/hero-light.webp"><img src="../images/readme/hero-dark.webp" alt="Atlas 檔案管理器視窗" width="100%"></picture></a>
 </div>
 
 <br>
@@ -84,42 +67,52 @@
 <table>
 <tr>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-views-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-views-light.svg"><img src="../images/readme/feat-views-dark.svg" alt="五種檢視，依窗格記憶" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-views-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-views-light.webp"><img src="../images/readme/render-views-dark.webp" alt="五種檢視，依窗格記憶" width="100%"></picture>
 <p><strong>五種檢視，依窗格記憶</strong><br>於格狀、清單、詳細資料、Miller 欄位與樹狀檢視間切換，每個分頁與分割窗格皆各自記住版面。</p>
 </td>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-tabs-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-tabs-light.svg"><img src="../images/readme/feat-tabs-dark.svg" alt="分頁、分割窗格與工作階段自動還原" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-tabs-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-tabs-light.webp"><img src="../images/readme/render-tabs-dark.webp" alt="分頁、分割窗格與工作階段自動還原" width="100%"></picture>
 <p><strong>分頁、分割窗格與工作階段自動還原</strong><br>拖曳任意分頁即可水平或垂直分割。已開啟的分頁、分割配置與路徑會在重新啟動後自動儲存並還原（亦可按 <kbd>Ctrl+Shift+T</kbd> 重新開啟已關閉分頁）。</p>
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-search-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-search-light.svg"><img src="../images/readme/feat-search-dark.svg" alt="即時模糊搜尋" width="100%"></picture>
-<p><strong>即時模糊搜尋</strong><br>背景索引服務在約 9 ms 內跨數百萬路徑搜尋檔案，搭配 <kbd>Ctrl+K</kbd> 資料夾跳轉與 <kbd>Ctrl+Shift+P</kbd> 命令面板。</p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-search-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-search-light.webp"><img src="../images/readme/render-search-dark.webp" alt="即時模糊搜尋" width="100%"></picture>
+<p><strong>即時模糊搜尋</strong><br>背景索引服務在約 9 ms 內跨數百萬路徑搜尋檔案，搭配即時預覽與 <kbd>Ctrl+K</kbd> 資料夾跳轉。</p>
 </td>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-convert-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-convert-light.svg"><img src="../images/readme/feat-convert-dark.svg" alt="離線本機格式轉換" width="100%"></picture>
-<p><strong>離線本機格式轉換</strong><br>從右鍵選單直接在本機轉換圖片、影片、音訊與文件，無須上傳任何資料。</p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-convert-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-convert-light.webp"><img src="../images/readme/render-convert-dark.webp" alt="離線本機格式轉換" width="100%"></picture>
+<p><strong>離線本機格式轉換</strong><br>透過放射狀轉盤在本機直接轉換圖片、影片、音訊與文件，無須上傳任何位元組。</p>
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-menus-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-menus-light.svg"><img src="../images/readme/feat-menus-dark.svg" alt="可搜尋右鍵選單" width="100%"></picture>
-<p><strong>可搜尋右鍵選單</strong><br>在任何檔案上按右鍵後直接輸入即可篩選動作，並支援 Windows 原生殼層擴充功能。</p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-menus-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-menus-light.webp"><img src="../images/readme/render-menus-dark.webp" alt="命令面板與可搜尋右鍵選單" width="100%"></picture>
+<p><strong>命令面板與可搜尋右鍵選單</strong><br>以 <kbd>Ctrl+Shift+P</kbd> 即時篩選動作與快速鍵，或按右鍵直接鍵入並支援 Windows 原生殼層擴充。</p>
 </td>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-archives-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-archives-light.svg"><img src="../images/readme/feat-archives-dark.svg" alt="像資料夾般瀏覽壓縮檔" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-archives-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-archives-light.webp"><img src="../images/readme/render-archives-dark.webp" alt="像資料夾般瀏覽壓縮檔" width="100%"></picture>
 <p><strong>像資料夾般瀏覽壓縮檔</strong><br>無須先解壓縮，直接瀏覽、搜尋與預覽 ZIP、RAR、7Z、TAR 與 ISO 內部檔案。</p>
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-preview-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-preview-light.svg"><img src="../images/readme/feat-preview-dark.svg" alt="空白鍵快速預覽與暫存區" width="100%"></picture>
-<p><strong>空白鍵快速預覽與暫存區</strong><br>按 <kbd>Space</kbd> 即時預覽圖片、PDF、Office 文件、影音與程式碼；可將檔案暫放於 Drop Zone 同時自由瀏覽其他資料夾。</p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-preview-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-preview-light.webp"><img src="../images/readme/render-preview-dark.webp" alt="空白鍵快速預覽與暫存區" width="100%"></picture>
+<p><strong>空白鍵快速預覽與暫存區</strong><br>按 <kbd>Space</kbd> 即時預覽圖片、PDF、Office 文件、影音與程式碼；可將檔案暫放於 Drop Zone 同時瀏覽其他資料夾。</p>
 </td>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-network-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-network-light.svg"><img src="../images/readme/feat-network-dark.svg" alt="雲端、NAS、加密資料夾與空間清理" width="100%"></picture>
-<p><strong>雲端、NAS、加密資料夾與空間清理</strong><br>於同一側邊欄掛載 Google Drive、OneDrive、Dropbox、SMB、SFTP、FTP 與 WebDAV，以密碼鎖定私密資料夾並分析清理磁碟空間。</p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-storage-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-storage-light.webp"><img src="../images/readme/render-storage-dark.webp" alt="磁碟空間分析與安全清理" width="100%"></picture>
+<p><strong>磁碟空間分析與安全清理</strong><br>以互動式空間圖表掌握每個磁碟區占用狀況，一鍵安全釋放數 GB 空間。</p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-network-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-network-light.webp"><img src="../images/readme/render-network-dark.webp" alt="雲端、NAS 與私密保險箱" width="100%"></picture>
+<p><strong>雲端、NAS 與私密保險箱</strong><br>於同一側邊欄掛載 Google Drive、OneDrive、Dropbox、SMB、SFTP、FTP 與 WebDAV，並以密碼保護私密資料夾。</p>
+</td>
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-themes-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-themes-light.webp"><img src="../images/readme/render-themes-dark.webp" alt="即時淺色與深色佈景主題" width="100%"></picture>
+<p><strong>即時淺色與深色佈景主題</strong><br>內建 Light、Dark、Nord、Dracula 與 Rose Pine 主題，支援即時預覽與 VS Code 圖示包。</p>
 </td>
 </tr>
 </table>
@@ -130,26 +123,26 @@
 <br>
 
 <table>
-  <tr>
-    <td width="50%"><img src="../images/screenshots/atlas-store-01-split.png" alt="Split panes and tabs" width="100%"></td>
-    <td width="50%"><img src="../images/screenshots/atlas-store-02-search.png" alt="Subfolder search with PDF preview" width="100%"></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="../images/screenshots/atlas-store-03-preview-img.png" alt="Image preview pane" width="100%"></td>
-    <td width="50%"><img src="../images/screenshots/atlas-store-04-convert.png" alt="Radial local format converter" width="100%"></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="../images/screenshots/atlas-store-05-palette.png" alt="Command palette" width="100%"></td>
-    <td width="50%"><img src="../images/screenshots/atlas-store-06-tree.png" alt="Tree view" width="100%"></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="../images/screenshots/atlas-store-07-archive.png" alt="Archive browsing" width="100%"></td>
-    <td width="50%"><img src="../images/screenshots/atlas-store-08-cloud.png" alt="Cloud and server connections" width="100%"></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="../images/screenshots/atlas-store-09-theme.png" alt="Light and dark themes" width="100%"></td>
-    <td width="50%"><img src="../images/screenshots/atlas-store-10-settings.png" alt="Settings and Win+E integration" width="100%"></td>
-  </tr>
+<tr>
+<td width="50%"><img src="../images/screenshots/atlas-store-01-split.png" alt="Split panes and tabs" width="100%"></td>
+<td width="50%"><img src="../images/screenshots/atlas-store-02-search.png" alt="Subfolder search with PDF preview" width="100%"></td>
+</tr>
+<tr>
+<td width="50%"><img src="../images/screenshots/atlas-store-03-preview-img.png" alt="Image preview pane" width="100%"></td>
+<td width="50%"><img src="../images/screenshots/atlas-store-04-convert.png" alt="Radial local format converter" width="100%"></td>
+</tr>
+<tr>
+<td width="50%"><img src="../images/screenshots/atlas-store-05-palette.png" alt="Command palette" width="100%"></td>
+<td width="50%"><img src="../images/screenshots/atlas-store-06-tree.png" alt="Tree view" width="100%"></td>
+</tr>
+<tr>
+<td width="50%"><img src="../images/screenshots/atlas-store-07-archive.png" alt="Archive browsing" width="100%"></td>
+<td width="50%"><img src="../images/screenshots/atlas-store-08-cloud.png" alt="Cloud and server connections" width="100%"></td>
+</tr>
+<tr>
+<td width="50%"><img src="../images/screenshots/atlas-store-09-theme.png" alt="Light and dark themes" width="100%"></td>
+<td width="50%"><img src="../images/screenshots/atlas-store-10-settings.png" alt="Settings and Win+E integration" width="100%"></td>
+</tr>
 </table>
 
 </details>

@@ -1,24 +1,9 @@
-<p align="center">
-  <a href="../../README.md">English</a> ·
-  <b>Español</b> ·
-  <a href="README.zh-CN.md">简体中文</a> ·
-  <a href="README.zh-TW.md">繁體中文</a> ·
-  <a href="README.ja.md">日本語</a> ·
-  <a href="README.ko.md">한국어</a> ·
-  <a href="README.de.md">Deutsch</a> ·
-  <a href="README.fr.md">Français</a> ·
-  <a href="README.pt-BR.md">Português (Brasil)</a> ·
-  <a href="README.ru.md">Русский</a>
-</p>
-
-<br>
-
 <div align="center">
-  <a href="https://atlasnative.com"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/mark-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/mark-light.svg"><img src="../images/readme/mark-dark.svg" alt="Atlas" width="44" height="44"></picture></a>
-  <br><br>
-  <h3>El gestor de archivos<br>a la velocidad del pensamiento.</h3>
-  <p>Nativo, acelerado por GPU y 100% local — hecho con Rust y GPUI para Windows y Linux.</p>
+  <a href="https://atlasnative.com"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/hero-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/hero-light.webp"><img src="../images/readme/hero-dark.webp" alt="Ventana del gestor de archivos Atlas" width="100%"></picture></a>
   <br>
+  <h3>El gestor de archivos a la velocidad del pensamiento.</h3>
+  <p>Nativo, acelerado por GPU y 100% local — hecho con Rust y GPUI para Windows y Linux.</p>
+  <p><sub><a href="../../README.md">English</a> · <b>Español</b> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a></sub></p>
   <p>
     <a href="https://apps.microsoft.com/detail/9MX95D1GDMR3">Microsoft Store</a>
     &nbsp;&nbsp;·&nbsp;&nbsp;
@@ -30,8 +15,6 @@
     &nbsp;&nbsp;·&nbsp;&nbsp;
     <a href="https://discord.gg/aeAvQ27bgG">Discord</a>
   </p>
-  <br>
-  <a href="https://atlasnative.com"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/hero-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/hero-light.webp"><img src="../images/readme/hero-dark.webp" alt="Ventana del gestor de archivos Atlas" width="100%"></picture></a>
 </div>
 
 <br>
@@ -62,7 +45,7 @@
 
 <br>
 
-<p>Medianas de 3 a 5 ejecuciones en <strong>Windows 11</strong> (<code>AMD Ryzen 7 5800X</code>, <code>NVIDIA GeForce RTX 3070</code>, NVMe local, compilación release-perf). Los tiempos varían según hardware, almacenamiento y antivirus. Reporte completo en <a href="https://atlasnative.com/benchmarks">atlasnative.com/benchmarks</a>.</p>
+<p>Medianas de 3 a 5 ejecuciones en <strong>Windows 11</strong> (<code>AMD Ryzen 7 5800X</code>, <code>NVIDIA GeForce RTX 3070</code>, NVMe local, compilación release-perf). Reporte completo en <a href="https://atlasnative.com/benchmarks">atlasnative.com/benchmarks</a>.</p>
 
 | Operación | Atlas | Explorador de Windows | Mejora |
 |---|---:|---:|---:|
@@ -84,42 +67,52 @@
 <table>
 <tr>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-views-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-views-light.svg"><img src="../images/readme/feat-views-dark.svg" alt="Cinco vistas, por panel" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-views-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-views-light.webp"><img src="../images/readme/render-views-dark.webp" alt="Cinco vistas, por panel" width="100%"></picture>
 <p><strong>Cinco vistas, por panel</strong><br>Alterna entre Cuadrícula, Lista, Detalles, Columnas Miller y Árbol. Cada pestaña y panel dividido recuerda su propia vista.</p>
 </td>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-tabs-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-tabs-light.svg"><img src="../images/readme/feat-tabs-dark.svg" alt="Pestañas, paneles divididos y restauración de sesión" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-tabs-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-tabs-light.webp"><img src="../images/readme/render-tabs-dark.webp" alt="Pestañas, paneles divididos y restauración de sesión" width="100%"></picture>
 <p><strong>Pestañas, paneles divididos y restauración de sesión</strong><br>Arrastra cualquier pestaña para dividir horizontal o verticalmente. Las pestañas abiertas, paneles divididos y rutas se guardan y restauran automáticamente al volver a abrir Atlas (además de <kbd>Ctrl+Shift+T</kbd> para reabrir pestañas cerradas).</p>
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-search-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-search-light.svg"><img src="../images/readme/feat-search-dark.svg" alt="Búsqueda difusa instantánea" width="100%"></picture>
-<p><strong>Búsqueda difusa instantánea</strong><br>Servicio indexado en segundo plano que busca entre millones de rutas en ~9 ms, junto con <kbd>Ctrl+K</kbd> para saltar a carpetas y <kbd>Ctrl+Shift+P</kbd> para la paleta de comandos.</p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-search-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-search-light.webp"><img src="../images/readme/render-search-dark.webp" alt="Búsqueda difusa instantánea" width="100%"></picture>
+<p><strong>Búsqueda difusa instantánea</strong><br>Servicio indexado en segundo plano que busca entre millones de rutas en ~9 ms con vistas previas en vivo y salto rápido <kbd>Ctrl+K</kbd>.</p>
 </td>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-convert-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-convert-light.svg"><img src="../images/readme/feat-convert-dark.svg" alt="Conversión local sin conexión" width="100%"></picture>
-<p><strong>Conversión local sin conexión</strong><br>Convierte imágenes, video, audio y documentos localmente desde el menú contextual sin subir nada a la nube.</p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-convert-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-convert-light.webp"><img src="../images/readme/render-convert-dark.webp" alt="Conversión local sin conexión" width="100%"></picture>
+<p><strong>Conversión local sin conexión</strong><br>Convierte imágenes, video, audio y documentos localmente desde la rueda radial sin subir un solo byte.</p>
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-menus-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-menus-light.svg"><img src="../images/readme/feat-menus-dark.svg" alt="Menús contextuales con búsqueda" width="100%"></picture>
-<p><strong>Menús contextuales con búsqueda</strong><br>Haz clic derecho y escribe para filtrar acciones al instante, incluyendo extensiones nativas del shell de Windows.</p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-menus-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-menus-light.webp"><img src="../images/readme/render-menus-dark.webp" alt="Paleta de comandos y menús con búsqueda" width="100%"></picture>
+<p><strong>Paleta de comandos y menús con búsqueda</strong><br>Filtra cualquier acción y atajo con <kbd>Ctrl+Shift+P</kbd>, o haz clic derecho y escribe al instante incluyendo extensiones nativas de Windows.</p>
 </td>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-archives-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-archives-light.svg"><img src="../images/readme/feat-archives-dark.svg" alt="Comprimidos como carpetas" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-archives-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-archives-light.webp"><img src="../images/readme/render-archives-dark.webp" alt="Comprimidos como carpetas" width="100%"></picture>
 <p><strong>Comprimidos como carpetas</strong><br>Explora, busca y previsualiza archivos dentro de ZIP, RAR, 7Z, TAR e ISO sin extraerlos antes.</p>
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-preview-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-preview-light.svg"><img src="../images/readme/feat-preview-dark.svg" alt="Vista rápida y Drop Zone" width="100%"></picture>
-<p><strong>Vista rápida y Drop Zone</strong><br>Pulsa <kbd>Space</kbd> para previsualizar imágenes, PDFs, Office, multimedia y código con resaltado. Deja archivos en la Drop Zone mientras navegas a otra carpeta.</p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-preview-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-preview-light.webp"><img src="../images/readme/render-preview-dark.webp" alt="Vista rápida y Drop Zone" width="100%"></picture>
+<p><strong>Vista rápida y Drop Zone</strong><br>Pulsa <kbd>Space</kbd> para previsualizar imágenes, PDFs, Office, multimedia y código. Deja archivos en la Drop Zone mientras navegas a otra carpeta.</p>
 </td>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-network-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-network-light.svg"><img src="../images/readme/feat-network-dark.svg" alt="Nube, NAS, bóveda y limpieza" width="100%"></picture>
-<p><strong>Nube, NAS, bóveda y limpieza</strong><br>Monta Google Drive, OneDrive, Dropbox, SMB, SFTP, FTP y WebDAV en la misma barra lateral, protege carpetas con contraseña y analiza o libera espacio en disco.</p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-storage-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-storage-light.webp"><img src="../images/readme/render-storage-dark.webp" alt="Espacio en disco y limpieza segura" width="100%"></picture>
+<p><strong>Espacio en disco y limpieza segura</strong><br>Visualiza qué ocupa cada unidad con un mapa interactivo y libera gigabytes de forma segura en una sola pasada.</p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-network-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-network-light.webp"><img src="../images/readme/render-network-dark.webp" alt="Nube, NAS y bóveda privada" width="100%"></picture>
+<p><strong>Nube, NAS y bóveda privada</strong><br>Monta Google Drive, OneDrive, Dropbox, SMB, SFTP, FTP y WebDAV en una barra lateral y protege carpetas sensibles con contraseña.</p>
+</td>
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-themes-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-themes-light.webp"><img src="../images/readme/render-themes-dark.webp" alt="Temas Light y Dark en vivo" width="100%"></picture>
+<p><strong>Temas Light y Dark en vivo</strong><br>Cambia entre temas integrados Light, Dark, Nord, Dracula y Rose Pine con vista previa al instante y packs de iconos de VS Code.</p>
 </td>
 </tr>
 </table>
@@ -130,26 +123,26 @@
 <br>
 
 <table>
-  <tr>
-    <td width="50%"><img src="../images/screenshots/atlas-store-01-split.png" alt="Split panes and tabs" width="100%"></td>
-    <td width="50%"><img src="../images/screenshots/atlas-store-02-search.png" alt="Subfolder search with PDF preview" width="100%"></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="../images/screenshots/atlas-store-03-preview-img.png" alt="Image preview pane" width="100%"></td>
-    <td width="50%"><img src="../images/screenshots/atlas-store-04-convert.png" alt="Radial local format converter" width="100%"></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="../images/screenshots/atlas-store-05-palette.png" alt="Command palette" width="100%"></td>
-    <td width="50%"><img src="../images/screenshots/atlas-store-06-tree.png" alt="Tree view" width="100%"></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="../images/screenshots/atlas-store-07-archive.png" alt="Archive browsing" width="100%"></td>
-    <td width="50%"><img src="../images/screenshots/atlas-store-08-cloud.png" alt="Cloud and server connections" width="100%"></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="../images/screenshots/atlas-store-09-theme.png" alt="Light and dark themes" width="100%"></td>
-    <td width="50%"><img src="../images/screenshots/atlas-store-10-settings.png" alt="Settings and Win+E integration" width="100%"></td>
-  </tr>
+<tr>
+<td width="50%"><img src="../images/screenshots/atlas-store-01-split.png" alt="Split panes and tabs" width="100%"></td>
+<td width="50%"><img src="../images/screenshots/atlas-store-02-search.png" alt="Subfolder search with PDF preview" width="100%"></td>
+</tr>
+<tr>
+<td width="50%"><img src="../images/screenshots/atlas-store-03-preview-img.png" alt="Image preview pane" width="100%"></td>
+<td width="50%"><img src="../images/screenshots/atlas-store-04-convert.png" alt="Radial local format converter" width="100%"></td>
+</tr>
+<tr>
+<td width="50%"><img src="../images/screenshots/atlas-store-05-palette.png" alt="Command palette" width="100%"></td>
+<td width="50%"><img src="../images/screenshots/atlas-store-06-tree.png" alt="Tree view" width="100%"></td>
+</tr>
+<tr>
+<td width="50%"><img src="../images/screenshots/atlas-store-07-archive.png" alt="Archive browsing" width="100%"></td>
+<td width="50%"><img src="../images/screenshots/atlas-store-08-cloud.png" alt="Cloud and server connections" width="100%"></td>
+</tr>
+<tr>
+<td width="50%"><img src="../images/screenshots/atlas-store-09-theme.png" alt="Light and dark themes" width="100%"></td>
+<td width="50%"><img src="../images/screenshots/atlas-store-10-settings.png" alt="Settings and Win+E integration" width="100%"></td>
+</tr>
 </table>
 
 </details>

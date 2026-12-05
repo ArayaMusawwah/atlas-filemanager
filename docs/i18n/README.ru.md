@@ -1,24 +1,9 @@
-<p align="center">
-  <a href="../../README.md">English</a> ·
-  <a href="README.es.md">Español</a> ·
-  <a href="README.zh-CN.md">简体中文</a> ·
-  <a href="README.zh-TW.md">繁體中文</a> ·
-  <a href="README.ja.md">日本語</a> ·
-  <a href="README.ko.md">한국어</a> ·
-  <a href="README.de.md">Deutsch</a> ·
-  <a href="README.fr.md">Français</a> ·
-  <a href="README.pt-BR.md">Português (Brasil)</a> ·
-  <b>Русский</b>
-</p>
-
-<br>
-
 <div align="center">
-  <a href="https://atlasnative.com"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/mark-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/mark-light.svg"><img src="../images/readme/mark-dark.svg" alt="Atlas" width="44" height="44"></picture></a>
-  <br><br>
-  <h3>Файловый менеджер<br>со скоростью мысли.</h3>
-  <p>Нативный, с GPU-ускорением и local-first — написан на Rust и GPUI для Windows и Linux.</p>
+  <a href="https://atlasnative.com"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/hero-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/hero-light.webp"><img src="../images/readme/hero-dark.webp" alt="Окно файлового менеджера Atlas" width="100%"></picture></a>
   <br>
+  <h3>Файловый менеджер со скоростью мысли.</h3>
+  <p>Нативный, с GPU-ускорением и local-first — написан на Rust и GPUI для Windows и Linux.</p>
+  <p><sub><a href="../../README.md">English</a> · <a href="README.es.md">Español</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <b>Русский</b></sub></p>
   <p>
     <a href="https://apps.microsoft.com/detail/9MX95D1GDMR3">Microsoft Store</a>
     &nbsp;&nbsp;·&nbsp;&nbsp;
@@ -30,8 +15,6 @@
     &nbsp;&nbsp;·&nbsp;&nbsp;
     <a href="https://discord.gg/aeAvQ27bgG">Discord</a>
   </p>
-  <br>
-  <a href="https://atlasnative.com"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/hero-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/hero-light.webp"><img src="../images/readme/hero-dark.webp" alt="Окно файлового менеджера Atlas" width="100%"></picture></a>
 </div>
 
 <br>
@@ -84,42 +67,52 @@
 <table>
 <tr>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-views-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-views-light.svg"><img src="../images/readme/feat-views-dark.svg" alt="Пять видов для каждой панели" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-views-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-views-light.webp"><img src="../images/readme/render-views-dark.webp" alt="Пять видов для каждой панели" width="100%"></picture>
 <p><strong>Пять видов для каждой панели</strong><br>Сетка, Список, Таблица, Колонки Миллера и Дерево — каждая вкладка и разделённая панель запоминает свой вид.</p>
 </td>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-tabs-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-tabs-light.svg"><img src="../images/readme/feat-tabs-dark.svg" alt="Вкладки, сплиты и восстановление сессии" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-tabs-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-tabs-light.webp"><img src="../images/readme/render-tabs-dark.webp" alt="Вкладки, сплиты и восстановление сессии" width="100%"></picture>
 <p><strong>Вкладки, сплиты и восстановление сессии</strong><br>Перетащите вкладку для горизонтального или вертикального разделения. Открытые вкладки, разметка панелей и пути автоматически сохраняются и восстанавливаются при перезапуске (<kbd>Ctrl+Shift+T</kbd> возвращает закрытые вкладки).</p>
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-search-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-search-light.svg"><img src="../images/readme/feat-search-dark.svg" alt="Мгновенный нечёткий поиск" width="100%"></picture>
-<p><strong>Мгновенный нечёткий поиск</strong><br>Фоновая индексация находит файлы среди миллионов путей за ~9 мс, плюс переход к папкам <kbd>Ctrl+K</kbd> и палитра команд <kbd>Ctrl+Shift+P</kbd>.</p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-search-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-search-light.webp"><img src="../images/readme/render-search-dark.webp" alt="Мгновенный нечёткий поиск" width="100%"></picture>
+<p><strong>Мгновенный нечёткий поиск</strong><br>Фоновая индексация находит файлы среди миллионов путей за ~9 мс с живым превью и переходом к папкам <kbd>Ctrl+K</kbd>.</p>
 </td>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-convert-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-convert-light.svg"><img src="../images/readme/feat-convert-dark.svg" alt="Офлайн-конвертация форматов" width="100%"></picture>
-<p><strong>Офлайн-конвертация форматов</strong><br>Конвертируйте изображения, видео, аудио и документы локально прямо из контекстного меню без отправки в сеть.</p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-convert-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-convert-light.webp"><img src="../images/readme/render-convert-dark.webp" alt="Офлайн-конвертация форматов" width="100%"></picture>
+<p><strong>Офлайн-конвертация форматов</strong><br>Конвертируйте изображения, видео, аудио и документы локально через радиальное меню без отправки в сеть.</p>
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-menus-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-menus-light.svg"><img src="../images/readme/feat-menus-dark.svg" alt="Контекстные меню с поиском" width="100%"></picture>
-<p><strong>Контекстные меню с поиском</strong><br>Нажмите правую кнопку мыши и начните печатать для мгновенной фильтрации действий, включая нативные расширения оболочки Windows.</p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-menus-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-menus-light.webp"><img src="../images/readme/render-menus-dark.webp" alt="Палитра команд и меню с поиском" width="100%"></picture>
+<p><strong>Палитра команд и меню с поиском</strong><br>Фильтруйте любые действия и горячие клавиши через <kbd>Ctrl+Shift+P</kbd> или правый клик с мгновенным поиском и расширениями Windows.</p>
 </td>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-archives-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-archives-light.svg"><img src="../images/readme/feat-archives-dark.svg" alt="Архивы как обычные папки" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-archives-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-archives-light.webp"><img src="../images/readme/render-archives-dark.webp" alt="Архивы как обычные папки" width="100%"></picture>
 <p><strong>Архивы как обычные папки</strong><br>Просматривайте, ищите и открывайте превью внутри ZIP, RAR, 7Z, TAR и ISO без предварительной распаковки.</p>
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-preview-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-preview-light.svg"><img src="../images/readme/feat-preview-dark.svg" alt="Быстрый просмотр и Drop Zone" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-preview-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-preview-light.webp"><img src="../images/readme/render-preview-dark.webp" alt="Быстрый просмотр и Drop Zone" width="100%"></picture>
 <p><strong>Быстрый просмотр и Drop Zone</strong><br>Нажмите <kbd>Space</kbd> для превью изображений, PDF, Office, медиа и кода. Оставляйте файлы в Drop Zone, свободно переходя по другим папкам.</p>
 </td>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-network-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-network-light.svg"><img src="../images/readme/feat-network-dark.svg" alt="Облако, NAS, сейф и очистка диска" width="100%"></picture>
-<p><strong>Облако, NAS, сейф и очистка диска</strong><br>Подключайте Google Drive, OneDrive, Dropbox, SMB, SFTP, FTP и WebDAV в одной боковой панели, защищайте папки паролем и освобождайте место на диске.</p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-storage-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-storage-light.webp"><img src="../images/readme/render-storage-dark.webp" alt="Анализ диска и безопасная очистка" width="100%"></picture>
+<p><strong>Анализ диска и безопасная очистка</strong><br>Узнайте, чем занят каждый диск, на интерактивной карте и освободите гигабайты за один проход.</p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-network-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-network-light.webp"><img src="../images/readme/render-network-dark.webp" alt="Облако, NAS и личный сейф" width="100%"></picture>
+<p><strong>Облако, NAS и личный сейф</strong><br>Подключайте Google Drive, OneDrive, Dropbox, SMB, SFTP, FTP и WebDAV в одной панели и защищайте личные папки паролем.</p>
+</td>
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-themes-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-themes-light.webp"><img src="../images/readme/render-themes-dark.webp" alt="Живые светлая и тёмная темы" width="100%"></picture>
+<p><strong>Живые светлая и тёмная темы</strong><br>Переключайте встроенные темы Light, Dark, Nord, Dracula и Rose Pine с мгновенным превью и наборами иконок VS Code.</p>
 </td>
 </tr>
 </table>
@@ -130,26 +123,26 @@
 <br>
 
 <table>
-  <tr>
-    <td width="50%"><img src="../images/screenshots/atlas-store-01-split.png" alt="Split panes and tabs" width="100%"></td>
-    <td width="50%"><img src="../images/screenshots/atlas-store-02-search.png" alt="Subfolder search with PDF preview" width="100%"></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="../images/screenshots/atlas-store-03-preview-img.png" alt="Image preview pane" width="100%"></td>
-    <td width="50%"><img src="../images/screenshots/atlas-store-04-convert.png" alt="Radial local format converter" width="100%"></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="../images/screenshots/atlas-store-05-palette.png" alt="Command palette" width="100%"></td>
-    <td width="50%"><img src="../images/screenshots/atlas-store-06-tree.png" alt="Tree view" width="100%"></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="../images/screenshots/atlas-store-07-archive.png" alt="Archive browsing" width="100%"></td>
-    <td width="50%"><img src="../images/screenshots/atlas-store-08-cloud.png" alt="Cloud and server connections" width="100%"></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="../images/screenshots/atlas-store-09-theme.png" alt="Light and dark themes" width="100%"></td>
-    <td width="50%"><img src="../images/screenshots/atlas-store-10-settings.png" alt="Settings and Win+E integration" width="100%"></td>
-  </tr>
+<tr>
+<td width="50%"><img src="../images/screenshots/atlas-store-01-split.png" alt="Split panes and tabs" width="100%"></td>
+<td width="50%"><img src="../images/screenshots/atlas-store-02-search.png" alt="Subfolder search with PDF preview" width="100%"></td>
+</tr>
+<tr>
+<td width="50%"><img src="../images/screenshots/atlas-store-03-preview-img.png" alt="Image preview pane" width="100%"></td>
+<td width="50%"><img src="../images/screenshots/atlas-store-04-convert.png" alt="Radial local format converter" width="100%"></td>
+</tr>
+<tr>
+<td width="50%"><img src="../images/screenshots/atlas-store-05-palette.png" alt="Command palette" width="100%"></td>
+<td width="50%"><img src="../images/screenshots/atlas-store-06-tree.png" alt="Tree view" width="100%"></td>
+</tr>
+<tr>
+<td width="50%"><img src="../images/screenshots/atlas-store-07-archive.png" alt="Archive browsing" width="100%"></td>
+<td width="50%"><img src="../images/screenshots/atlas-store-08-cloud.png" alt="Cloud and server connections" width="100%"></td>
+</tr>
+<tr>
+<td width="50%"><img src="../images/screenshots/atlas-store-09-theme.png" alt="Light and dark themes" width="100%"></td>
+<td width="50%"><img src="../images/screenshots/atlas-store-10-settings.png" alt="Settings and Win+E integration" width="100%"></td>
+</tr>
 </table>
 
 </details>
@@ -182,7 +175,7 @@ paru -S atlas-filemanager-bin
 
 > **Платформы:** Windows 10/11 и Linux уже доступны; macOS в планах.
 >
-> **Бесплатно и с открытым кодом:** Atlas бесплатен без учётной записи. Опциональная разовая **Founding License** расширяет лимиты (панели, профили, облачные подключения, конвертации и пакетное переименование) и поддерживает независимую разработку — [atlasnative.com/#pricing](https://atlasnative.com/#pricing).
+> **Бесплатно и с открытым кодом:** Atlas бесплатен без учётной записи. Опциональная разовая **Founding License** расширяет лимиты и поддерживает независимую разработку — [atlasnative.com/#pricing](https://atlasnative.com/#pricing).
 
 <br>
 

@@ -1,24 +1,9 @@
-<p align="center">
-  <a href="../../README.md">English</a> ·
-  <a href="README.es.md">Español</a> ·
-  <a href="README.zh-CN.md">简体中文</a> ·
-  <a href="README.zh-TW.md">繁體中文</a> ·
-  <a href="README.ja.md">日本語</a> ·
-  <a href="README.ko.md">한국어</a> ·
-  <a href="README.de.md">Deutsch</a> ·
-  <b>Français</b> ·
-  <a href="README.pt-BR.md">Português (Brasil)</a> ·
-  <a href="README.ru.md">Русский</a>
-</p>
-
-<br>
-
 <div align="center">
-  <a href="https://atlasnative.com"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/mark-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/mark-light.svg"><img src="../images/readme/mark-dark.svg" alt="Atlas" width="44" height="44"></picture></a>
-  <br><br>
-  <h3>Le gestionnaire de fichiers<br>à la vitesse de la pensée.</h3>
-  <p>Natif, accéléré par GPU et local-first — conçu en Rust et GPUI pour Windows et Linux.</p>
+  <a href="https://atlasnative.com"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/hero-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/hero-light.webp"><img src="../images/readme/hero-dark.webp" alt="Fenêtre du gestionnaire de fichiers Atlas" width="100%"></picture></a>
   <br>
+  <h3>Le gestionnaire de fichiers à la vitesse de la pensée.</h3>
+  <p>Natif, accéléré par GPU et local-first — conçu en Rust et GPUI pour Windows et Linux.</p>
+  <p><sub><a href="../../README.md">English</a> · <a href="README.es.md">Español</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.de.md">Deutsch</a> · <b>Français</b> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a></sub></p>
   <p>
     <a href="https://apps.microsoft.com/detail/9MX95D1GDMR3">Microsoft Store</a>
     &nbsp;&nbsp;·&nbsp;&nbsp;
@@ -30,8 +15,6 @@
     &nbsp;&nbsp;·&nbsp;&nbsp;
     <a href="https://discord.gg/aeAvQ27bgG">Discord</a>
   </p>
-  <br>
-  <a href="https://atlasnative.com"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/hero-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/hero-light.webp"><img src="../images/readme/hero-dark.webp" alt="Fenêtre du gestionnaire de fichiers Atlas" width="100%"></picture></a>
 </div>
 
 <br>
@@ -84,42 +67,52 @@
 <table>
 <tr>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-views-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-views-light.svg"><img src="../images/readme/feat-views-dark.svg" alt="Cinq vues, par panneau" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-views-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-views-light.webp"><img src="../images/readme/render-views-dark.webp" alt="Cinq vues, par panneau" width="100%"></picture>
 <p><strong>Cinq vues, par panneau</strong><br>Grille, Liste, Détails, Colonnes Miller et Arborescence — chaque onglet et panneau scindé mémorise sa disposition.</p>
 </td>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-tabs-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-tabs-light.svg"><img src="../images/readme/feat-tabs-dark.svg" alt="Onglets, volets scindés et restauration de session" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-tabs-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-tabs-light.webp"><img src="../images/readme/render-tabs-dark.webp" alt="Onglets, volets scindés et restauration de session" width="100%"></picture>
 <p><strong>Onglets, volets scindés et restauration de session</strong><br>Glissez un onglet pour diviser horizontalement ou verticalement. Les onglets ouverts, dispositions scindées et chemins sont automatiquement sauvegardés et restaurés au redémarrage (<kbd>Ctrl+Shift+T</kbd> rouvre un onglet fermé).</p>
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-search-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-search-light.svg"><img src="../images/readme/feat-search-dark.svg" alt="Recherche floue instantanée" width="100%"></picture>
-<p><strong>Recherche floue instantanée</strong><br>Un service d’indexation en arrière-plan trouve vos fichiers parmi des millions de chemins en ~9 ms, avec saut de dossier <kbd>Ctrl+K</kbd> et palette <kbd>Ctrl+Shift+P</kbd>.</p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-search-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-search-light.webp"><img src="../images/readme/render-search-dark.webp" alt="Recherche floue instantanée" width="100%"></picture>
+<p><strong>Recherche floue instantanée</strong><br>Un service d’indexation en arrière-plan trouve vos fichiers parmi des millions de chemins en ~9 ms avec aperçu en direct et saut <kbd>Ctrl+K</kbd>.</p>
 </td>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-convert-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-convert-light.svg"><img src="../images/readme/feat-convert-dark.svg" alt="Conversion de formats hors ligne" width="100%"></picture>
-<p><strong>Conversion de formats hors ligne</strong><br>Convertissez images, vidéos, audio et documents localement depuis le menu contextuel, sans aucun envoi en ligne.</p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-convert-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-convert-light.webp"><img src="../images/readme/render-convert-dark.webp" alt="Conversion de formats hors ligne" width="100%"></picture>
+<p><strong>Conversion de formats hors ligne</strong><br>Convertissez images, vidéos, audio et documents localement depuis la roue radiale sans envoyer un seul octet en ligne.</p>
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-menus-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-menus-light.svg"><img src="../images/readme/feat-menus-dark.svg" alt="Menus contextuels filtrables" width="100%"></picture>
-<p><strong>Menus contextuels filtrables</strong><br>Faites un clic droit et tapez directement pour filtrer les actions, y compris les extensions shell natives de Windows.</p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-menus-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-menus-light.webp"><img src="../images/readme/render-menus-dark.webp" alt="Palette de commandes et menus filtrables" width="100%"></picture>
+<p><strong>Palette de commandes et menus filtrables</strong><br>Filtrez chaque action avec <kbd>Ctrl+Shift+P</kbd> ou faites un clic droit et tapez directement, extensions shell Windows incluses.</p>
 </td>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-archives-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-archives-light.svg"><img src="../images/readme/feat-archives-dark.svg" alt="Archives comme des dossiers" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-archives-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-archives-light.webp"><img src="../images/readme/render-archives-dark.webp" alt="Archives comme des dossiers" width="100%"></picture>
 <p><strong>Archives comme des dossiers</strong><br>Parcourez, recherchez et prévisualisez le contenu des archives ZIP, RAR, 7Z, TAR et ISO sans les extraire.</p>
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-preview-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-preview-light.svg"><img src="../images/readme/feat-preview-dark.svg" alt="Aperçu rapide et Drop Zone" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-preview-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-preview-light.webp"><img src="../images/readme/render-preview-dark.webp" alt="Aperçu rapide et Drop Zone" width="100%"></picture>
 <p><strong>Aperçu rapide et Drop Zone</strong><br>Appuyez sur <kbd>Space</kbd> pour prévisualiser images, PDF, documents Office, médias et code. Déposez des fichiers dans la Drop Zone le temps de naviguer ailleurs.</p>
 </td>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-network-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-network-light.svg"><img src="../images/readme/feat-network-dark.svg" alt="Cloud, NAS, coffre privé et nettoyage" width="100%"></picture>
-<p><strong>Cloud, NAS, coffre privé et nettoyage</strong><br>Montez Google Drive, OneDrive, Dropbox, SMB, SFTP, FTP et WebDAV dans une seule barre latérale, verrouillez des dossiers par mot de passe et libérez de l’espace disque.</p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-storage-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-storage-light.webp"><img src="../images/readme/render-storage-dark.webp" alt="Espace disque et nettoyage sûr" width="100%"></picture>
+<p><strong>Espace disque et nettoyage sûr</strong><br>Visualisez ce qui remplit chaque lecteur avec une carte interactive et libérez des gigaoctets en toute sécurité.</p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-network-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-network-light.webp"><img src="../images/readme/render-network-dark.webp" alt="Cloud, NAS et coffre privé" width="100%"></picture>
+<p><strong>Cloud, NAS et coffre privé</strong><br>Montez Google Drive, OneDrive, Dropbox, SMB, SFTP, FTP et WebDAV dans une barre latérale et verrouillez vos dossiers sensibles par mot de passe.</p>
+</td>
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/render-themes-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/render-themes-light.webp"><img src="../images/readme/render-themes-dark.webp" alt="Thèmes clair et sombre en direct" width="100%"></picture>
+<p><strong>Thèmes clair et sombre en direct</strong><br>Passez de Light à Dark, Nord, Dracula ou Rose Pine avec aperçu instantané et packs d’icônes VS Code.</p>
 </td>
 </tr>
 </table>
@@ -130,26 +123,26 @@
 <br>
 
 <table>
-  <tr>
-    <td width="50%"><img src="../images/screenshots/atlas-store-01-split.png" alt="Split panes and tabs" width="100%"></td>
-    <td width="50%"><img src="../images/screenshots/atlas-store-02-search.png" alt="Subfolder search with PDF preview" width="100%"></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="../images/screenshots/atlas-store-03-preview-img.png" alt="Image preview pane" width="100%"></td>
-    <td width="50%"><img src="../images/screenshots/atlas-store-04-convert.png" alt="Radial local format converter" width="100%"></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="../images/screenshots/atlas-store-05-palette.png" alt="Command palette" width="100%"></td>
-    <td width="50%"><img src="../images/screenshots/atlas-store-06-tree.png" alt="Tree view" width="100%"></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="../images/screenshots/atlas-store-07-archive.png" alt="Archive browsing" width="100%"></td>
-    <td width="50%"><img src="../images/screenshots/atlas-store-08-cloud.png" alt="Cloud and server connections" width="100%"></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="../images/screenshots/atlas-store-09-theme.png" alt="Light and dark themes" width="100%"></td>
-    <td width="50%"><img src="../images/screenshots/atlas-store-10-settings.png" alt="Settings and Win+E integration" width="100%"></td>
-  </tr>
+<tr>
+<td width="50%"><img src="../images/screenshots/atlas-store-01-split.png" alt="Split panes and tabs" width="100%"></td>
+<td width="50%"><img src="../images/screenshots/atlas-store-02-search.png" alt="Subfolder search with PDF preview" width="100%"></td>
+</tr>
+<tr>
+<td width="50%"><img src="../images/screenshots/atlas-store-03-preview-img.png" alt="Image preview pane" width="100%"></td>
+<td width="50%"><img src="../images/screenshots/atlas-store-04-convert.png" alt="Radial local format converter" width="100%"></td>
+</tr>
+<tr>
+<td width="50%"><img src="../images/screenshots/atlas-store-05-palette.png" alt="Command palette" width="100%"></td>
+<td width="50%"><img src="../images/screenshots/atlas-store-06-tree.png" alt="Tree view" width="100%"></td>
+</tr>
+<tr>
+<td width="50%"><img src="../images/screenshots/atlas-store-07-archive.png" alt="Archive browsing" width="100%"></td>
+<td width="50%"><img src="../images/screenshots/atlas-store-08-cloud.png" alt="Cloud and server connections" width="100%"></td>
+</tr>
+<tr>
+<td width="50%"><img src="../images/screenshots/atlas-store-09-theme.png" alt="Light and dark themes" width="100%"></td>
+<td width="50%"><img src="../images/screenshots/atlas-store-10-settings.png" alt="Settings and Win+E integration" width="100%"></td>
+</tr>
 </table>
 
 </details>
@@ -182,7 +175,7 @@ paru -S atlas-filemanager-bin
 
 > **Plateformes :** Windows 10/11 et Linux sont disponibles ; macOS est prévu.
 >
-> **Gratuit et open source :** Atlas est utilisable gratuitement sans compte. Une **Founding License** optionnelle à paiement unique relève les limites (volets, profils, connexions cloud, conversions quotidiennes, renommage par lot) et finance le développement indépendant — voir [atlasnative.com/#pricing](https://atlasnative.com/#pricing).
+> **Gratuit et open source :** Atlas est utilisable gratuitement sans compte. Une **Founding License** optionnelle à paiement unique relève les limites et finance le développement indépendant — voir [atlasnative.com/#pricing](https://atlasnative.com/#pricing).
 
 <br>
 

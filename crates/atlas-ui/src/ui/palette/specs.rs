@@ -22,21 +22,44 @@ const GOTO_SECTION_LIMIT: usize = 25;
 /// Per-category cap for the goto's empty-query home sections.
 const GOTO_HOME_LIMIT: usize = 8;
 
+type GotoResults = (Vec<atlas_core::search::nucleo_pool::IndexEntry>, bool);
+
 /// Results are published together once matching sources have answered. Keeping
 /// the ranked entries also freezes category order and keyboard row positions.
+///
+/// While the next keystroke's results are pending, the previous page stays on
+/// screen (`stale`) instead of blanking the list, so typing never flashes an
+/// empty panel. A scope or hidden-files change drops it: those rows would be
+/// from a different index entirely.
 #[derive(Default)]
 pub(crate) struct GotoSnapshot {
     key: Option<(String, PathBuf, bool, bool)>,
-    results: Option<(Vec<atlas_core::search::nucleo_pool::IndexEntry>, bool)>,
+    results: Option<GotoResults>,
+    stale: Option<GotoResults>,
 }
 
 impl GotoSnapshot {
     fn prepare(&mut self, query: &str, root: &std::path::Path, scoped: bool, show_hidden: bool) {
         let key = (query.to_owned(), root.to_path_buf(), scoped, show_hidden);
         if self.key.as_ref() != Some(&key) {
-            self.key = Some(key);
+            let same_scope = self
+                .key
+                .as_ref()
+                .is_some_and(|old| old.1 == key.1 && old.2 == key.2 && old.3 == key.3);
+            // Fast typing: keep the last page that was actually published.
+            self.stale = if same_scope {
+                self.results.take().or_else(|| self.stale.take())
+            } else {
+                None
+            };
             self.results = None;
+            self.key = Some(key);
         }
+    }
+
+    /// Fresh results, or the previous query's page while they are pending.
+    fn shown(&self) -> Option<&GotoResults> {
+        self.results.as_ref().or(self.stale.as_ref())
     }
 
     pub(crate) fn is_pending(&self) -> bool {
@@ -50,6 +73,7 @@ impl GotoSnapshot {
     ) {
         if self.is_pending() {
             self.results = Some((entries, files_first));
+            self.stale = None;
         }
     }
 }
@@ -553,6 +577,34 @@ mod goto_query_tests {
     }
 
     #[test]
+    fn previous_page_stays_visible_while_the_next_query_is_pending() {
+        use atlas_core::search::nucleo_pool::IndexEntry;
+        let entry = |path: &str| IndexEntry {
+            path: path.into(),
+            is_dir: true,
+        };
+        let root = Path::new("home");
+        let mut snapshot = GotoSnapshot::default();
+        snapshot.prepare("dow", root, false, false);
+        assert!(snapshot.shown().is_none());
+        snapshot.publish(vec![entry("home/Downloads")], false);
+        snapshot.prepare("down", root, false, false);
+        assert!(snapshot.is_pending());
+        assert_eq!(snapshot.shown().unwrap().0[0].path, Path::new("home/Downloads"));
+        // Typing again before an answer keeps the last published page.
+        snapshot.prepare("downl", root, false, false);
+        assert_eq!(snapshot.shown().unwrap().0.len(), 1);
+        snapshot.publish(vec![entry("home/Downloads/new")], false);
+        assert_eq!(
+            snapshot.shown().unwrap().0[0].path,
+            Path::new("home/Downloads/new")
+        );
+        // A different scope never shows rows from another index.
+        snapshot.prepare("downl", Path::new("other"), false, false);
+        assert!(snapshot.shown().is_none());
+    }
+
+    #[test]
     fn empty_results_are_final_and_scope_or_filter_changes_start_a_new_snapshot() {
         let root = Path::new("home");
         let mut snapshot = GotoSnapshot::default();
@@ -1037,7 +1089,7 @@ impl App {
                     self.goto_snapshot.publish(ranked, files_first);
                 }
             }
-            let (entries, files_first) = self.goto_snapshot.results.clone().unwrap_or_default();
+            let (entries, files_first) = self.goto_snapshot.shown().cloned().unwrap_or_default();
 
             // Each category capped — and the matched characters of the name
             // tinted for scanability.
@@ -1102,7 +1154,9 @@ impl App {
             }
 
             let clean_name = needle.trim();
-            if !direct_exists && !clean_name.is_empty() {
+            // Offered only once results settle; before that it would sit alone
+            // at the top and get pushed down when the matches arrive.
+            if !direct_exists && !clean_name.is_empty() && !self.goto_snapshot.is_pending() {
                 let mut create_folder_item = PaletteItem::new(
                     rust_i18n::t!("palette_create_folder", name = clean_name),
                     Action::CreateFolder {

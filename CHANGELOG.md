@@ -5,6 +5,12 @@ Write user-facing release notes here. Release headings use
 
 ## [Unreleased]
 
+## [0.1.10] - 2026-12-05
+
+### Fixed
+
+- The Go to / file finder palette no longer flickers while you type. The previous results stay on screen until the new ones are ready instead of the list emptying on every keystroke, and "Create folder / Create file" only appears once the results settle so it no longer jumps down when matches arrive.
+
 ## [0.1.9] - 2026-12-02
 
 ### Fixed

@@ -11,186 +11,144 @@
   <a href="README.ru.md">Русский</a>
 </p>
 
-<div align="center">
-
-<a href="https://atlasnative.com">
-  <img src="../images/readme/hero.png" alt="Atlas — 以 Rust 與 GPUI 打造的原生 GPU 加速檔案管理器" width="100%">
-</a>
-
-# Atlas
-
-**快如思緒的檔案管理器。**
-
-專為 **Windows** 與 **Linux** 打造的原生、GPU 加速、本機優先檔案管理器。使用 **Rust** 與 **[GPUI](https://www.gpui.rs/)** 從零構建。
-
-<p>
-  <a href="https://apps.microsoft.com/detail/9MX95D1GDMR3"><img src="https://img.shields.io/badge/Microsoft_Store-Windows_10_%7C_11-0078D4?style=for-the-badge&logo=microsoft&logoColor=white" alt="前往 Microsoft Store 下載"></a>
-  <a href="https://github.com/neondeex/atlas-filemanager/releases/latest"><img src="https://img.shields.io/badge/Linux_套件-APT_%C2%B7_DNF_%C2%B7_AUR_%C2%B7_AppImage-FF5A1F?style=for-the-badge&logo=linux&logoColor=white" alt="下載 Linux 版本"></a>
-  <a href="https://atlasnative.com"><img src="https://img.shields.io/badge/atlasnative.com-141416?style=for-the-badge&logo=googlechrome&logoColor=white" alt="官方網站"></a>
-  <a href="https://discord.gg/aeAvQ27bgG"><img src="https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord 社群"></a>
-</p>
-
-<p>
-  <a href="https://github.com/neondeex/atlas-filemanager/releases/latest"><img src="https://img.shields.io/github/v/release/neondeex/atlas-filemanager?style=flat-square&label=release&labelColor=141416&color=ff5a1f" alt="最新版本"></a>
-  <a href="https://github.com/neondeex/atlas-filemanager/stargazers"><img src="https://img.shields.io/github/stars/neondeex/atlas-filemanager?style=flat-square&labelColor=141416&color=ff9a5c" alt="GitHub Stars"></a>
-  <img src="https://img.shields.io/badge/技術架構-Rust_%2B_GPUI-141416?style=flat-square&logo=rust&logoColor=ff5a1f" alt="Rust + GPUI">
-  <img src="https://img.shields.io/badge/支援平台-Windows_%7C_Linux-141416?style=flat-square&labelColor=141416&color=2c2c30" alt="支援平台：Windows 與 Linux">
-  <a href="../../LICENSE"><img src="https://img.shields.io/badge/授權條款-AGPL--3.0--or--later-141416?style=flat-square&labelColor=141416&color=2c2c30" alt="AGPL-3.0-or-later"></a>
-</p>
-
-</div>
-
 <br>
 
-<table>
-  <tr>
-    <td width="33%" valign="top">
-      <strong>GPU 加速，瞬間回應</strong><br>
-      透過 Rust 與 GPUI 由 GPU 繪製每一像素。開啟包含 100,000 個檔案的資料夾僅需 <strong>48 ms</strong>，熱啟動 <strong>53 ms</strong>，在高更新率螢幕上流暢捲動。
-    </td>
-    <td width="33%" valign="top">
-      <strong>100% 本機優先</strong><br>
-      檔案始終留在您的電腦上。離線轉換圖片、影片、音訊與文件，免解壓瀏覽壓縮檔，以密碼鎖定私密資料夾，並依需求掛載雲端硬碟或 NAS。
-    </td>
-    <td width="33%" valign="top">
-      <strong>為專業效率而生</strong><br>
-      每個分割窗格獨立選擇五種檢視、拖曳分頁立即分割並支援<strong>自動還原開啟中的分頁與工作階段</strong>、<strong>9 ms</strong> 索引模糊搜尋、可搜尋右鍵選單、命令面板、Drop Zone、即時主題與官方擴充功能。
-    </td>
-  </tr>
-</table>
-
-<br>
-
-## 官方預告片
-
 <div align="center">
-  <a href="https://atlasnative.com/media/atlas-teaser.mp4">
-    <img src="../images/readme/teaser.webp" alt="觀看 Atlas 2:28 1080p60 官方預告片" width="100%">
-  </a>
+  <a href="https://atlasnative.com"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/mark-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/mark-light.svg"><img src="../images/readme/mark-dark.svg" alt="Atlas" width="44" height="44"></picture></a>
+  <br><br>
+  <h3>檔案管理器，<br>快如思維。</h3>
+  <p>原生、GPU 加速、本機優先 — 使用 Rust 與 GPUI 為 Windows 與 Linux 打造。</p>
+  <br>
   <p>
-    <sub>
-      點擊直接串流播放 <strong>2:28 官方預告片（1080p60）</strong>，或前往 <a href="https://atlasnative.com"><strong>atlasnative.com</strong></a> 劇院模式觀看。
-    </sub>
+    <a href="https://apps.microsoft.com/detail/9MX95D1GDMR3">Microsoft Store</a>
+    &nbsp;&nbsp;·&nbsp;&nbsp;
+    <a href="#安裝">Linux</a>
+    &nbsp;&nbsp;·&nbsp;&nbsp;
+    <a href="https://atlasnative.com">官方網站</a>
+    &nbsp;&nbsp;·&nbsp;&nbsp;
+    <a href="https://atlasnative.com/benchmarks">效能基準</a>
+    &nbsp;&nbsp;·&nbsp;&nbsp;
+    <a href="https://discord.gg/aeAvQ27bgG">Discord</a>
   </p>
+  <br>
+  <a href="https://atlasnative.com"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/hero-dark.webp"><source media="(prefers-color-scheme: light)" srcset="../images/readme/hero-light.webp"><img src="../images/readme/hero-dark.webp" alt="Atlas 檔案管理器視窗" width="100%"></picture></a>
 </div>
 
 <br>
 
-## 效能與實測基準
-
-Atlas 深度運用作業系統原生底層機制——`NtQueryDirectoryFile` 核心列舉、O(1) 虛擬化渲染、磁碟尋道感知平行 `CopyFile2` 複製，以及原子化 NTFS 中繼資料操作。
+## 預告影片
 
 <div align="center">
-  <a href="https://atlasnative.com/benchmarks">
-    <img src="../images/readme/benchmarks.png" alt="Atlas 與 Windows 檔案總管在 Windows 11 上的效能基準比較" width="100%">
-  </a>
+  <a href="https://atlasnative.com/media/atlas-teaser.mp4"><img src="../images/readme/teaser.webp" alt="Atlas 預告影片" width="100%"></a>
+  <p><sub>觀看 2:28 完整有聲預告：<a href="https://atlasnative.com/media/atlas-teaser.mp4">1080p60 MP4</a> · <a href="https://atlasnative.com">atlasnative.com</a></sub></p>
 </div>
-
-<details>
-<summary><strong>完整基準數據與測試方法（Windows 11）</strong></summary>
 
 <br>
 
-所有數據均為 **Windows 11**（`AMD Ryzen 7 5800X`、`NVIDIA GeForce RTX 3070`、本機 NVMe SSD、`release-perf` 建置）上 3–5 次測試的中位數。實際數據會依硬體、儲存裝置與防毒軟體而異。完整報告請見 [atlasnative.com/benchmarks](https://atlasnative.com/benchmarks)。
+## 效能表現
 
-| 測試項目 | Atlas | Windows 檔案總管 | 效能倍率 |
+<p>建構於原生作業系統原語之上 — <code>NtQueryDirectoryFile</code> 核心列舉、O(1) 虛擬化 GPU 繪製、平行 <code>CopyFile2</code> 與原子級 NTFS 中繼資料操作。</p>
+
+<br>
+
+<div align="center">
+  <a href="https://atlasnative.com/benchmarks"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/stats-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/stats-light.svg"><img src="../images/readme/stats-dark.svg" alt="Atlas 於 Windows 11 的啟動速度與 Windows 檔案總管對比基準測試" width="100%"></picture></a>
+</div>
+
+<br>
+
+<details>
+<summary>測試方法與詳細數據（Windows 11）</summary>
+
+<br>
+
+<p>所有數據為 <strong>Windows 11</strong> 環境 3–5 次執行之中位數（<code>AMD Ryzen 7 5800X</code>、<code>NVIDIA GeForce RTX 3070</code>、本機 NVMe SSD、release-perf 建置）。完整報告請見 <a href="https://atlasnative.com/benchmarks">atlasnative.com/benchmarks</a>。</p>
+
+| 操作 | Atlas | Windows 檔案總管 | 倍率 |
 |---|---:|---:|---:|
-| **熱啟動開啟視窗**（首幀繪製 / 完整視窗） | **53 ms** / **97 ms** | — | 端到端約 100 ms |
-| **冷啟動程序**（WARP 快速啟動 → GPU 熱切換） | **155 ms** | — | 開啟預覽面板為 161 ms |
-| **核心原始列舉**（100,000 個檔案，`NtQueryDirectoryFile`） | **37 ms** | — | — |
-| **開啟並排序 100,000 個檔案的資料夾**（完整 UI 載入） | **48 ms** | 5,000 ms+ | **快 100×+** |
-| **同磁碟區移動**（128 MiB NTFS 中繼資料重新命名） | **0.45 ms** (`<1 ms`) | 12.6 ms | **快 28×** |
-| **複製 2,000 × 4 KiB 小檔案**（平行 `CopyFile2`） | **356 ms** | 1,979 ms | **快 5.6×** |
-| **快速永久刪除**（2,000 個檔案平行刪除） | **119 ms** | 617 ms | **快 5.2×** |
-| **複製 128 MiB 單一檔案**（`3,360 MiB/s`） | **38 ms** | 67 ms | **快 1.8×** |
+| 熱啟動視窗（首幀繪製 / 完整視窗） | **53 ms** / **97 ms** | — | 端到端約 100 ms |
+| 冷啟動程序（WARP 快速啟動 → GPU 熱切換） | **155 ms** | — | 含預覽 161 ms |
+| 核心目錄列舉（100,000 檔案，`NtQueryDirectoryFile`） | **37 ms** | — | — |
+| 開啟並排序 100,000 檔案資料夾 | **48 ms** | 5,000 ms+ | **快 100×+** |
+| 同磁碟區移動（128 MiB NTFS 中繼資料重新命名） | **0.45 ms** (`<1 ms`) | 12.6 ms | **快 28×** |
+| 複製 2,000 個 4 KiB 小檔案（平行 `CopyFile2`） | **356 ms** | 1,979 ms | **快 5.6×** |
+| 快速永久刪除（2,000 個檔案，平行） | **119 ms** | 617 ms | **快 5.2×** |
+| 複製 128 MiB 單檔（`3,360 MiB/s`） | **38 ms** | 67 ms | **快 1.8×** |
 
 </details>
 
 <br>
 
-## 核心功能一覽
+## 主要功能
 
 <table>
-  <tr>
-    <td width="50%" valign="top">
-      <img src="../images/readme/3d-views.webp" alt="五種檢視：格線、清單、詳細資料、Miller 欄與樹狀檢視" width="100%">
-      <p><strong>五種檢視，依窗格獨立設定</strong><br>
-      自由切換<strong>格線</strong>、<strong>清單</strong>、<strong>詳細資料</strong>、<strong>Miller 分欄</strong>與<strong>樹狀檢視</strong>，每個分頁與分割窗格皆保留獨立版面。</p>
-    </td>
-    <td width="50%" valign="top">
-      <img src="../images/readme/3d-tabs.webp" alt="分頁與拖曳分割窗格" width="100%">
-      <p><strong>分頁、拖曳分割與自動還原工作階段</strong><br>
-      拖曳任意分頁即可水平或垂直分割、跨窗格拖放檔案，重新啟動後<strong>自動儲存並還原所有開啟中的分頁與分割版面</strong>，並可用 <kbd>Ctrl+Shift+T</kbd> 重新開啟已關閉分頁。</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <img src="../images/readme/3d-search.webp" alt="9 毫秒索引模糊搜尋" width="100%">
-      <p><strong>毫秒級索引模糊搜尋</strong><br>
-      背景索引服務於數百萬條路徑中隨打即搜，搭配 <kbd>Ctrl+K</kbd> 快速跳轉資料夾與 <kbd>Ctrl+Shift+P</kbd> 命令面板。</p>
-    </td>
-    <td width="50%" valign="top">
-      <img src="../images/readme/3d-preview.webp" alt="按空白鍵即時預覽" width="100%">
-      <p><strong>按下空白鍵，即刻預覽</strong><br>
-      按 <kbd>Space</kbd> 瞬間預覽圖片、影片、音訊、PDF、Office 文件、語法高亮程式碼及壓縮檔。</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <img src="../images/readme/3d-archives.webp" alt="像資料夾一樣瀏覽壓縮檔" width="100%">
-      <p><strong>像資料夾一樣開啟壓縮檔</strong><br>
-      無需解壓縮，直接瀏覽、搜尋與預覽 <strong>ZIP、RAR、7z、TAR</strong> 與 <strong>ISO</strong> 內的檔案。</p>
-    </td>
-    <td width="50%" valign="top">
-      <img src="../images/readme/3d-storage.webp" alt="視覺化磁碟空間分析與清理" width="100%">
-      <p><strong>視覺化釋放磁碟空間</strong><br>
-      透過互動式空間分析一眼看清佔用磁碟的來源，一次安全清理數 GB 空間。</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <img src="../images/readme/3d-network.webp" alt="單一側邊欄管理雲端與伺服器" width="100%">
-      <p><strong>所有伺服器，盡在側邊欄</strong><br>
-      連接 <strong>Google Drive、OneDrive、Dropbox</strong> 等 rclone 服務，以及原生 <strong>SMB</strong>（<code>\\server\share</code>）、<strong>SFTP、FTP</strong> 與 <strong>WebDAV</strong>，如同本機磁碟般操作。</p>
-    </td>
-    <td width="50%" valign="top">
-      <img src="../images/readme/3d-details.webp" alt="顏色標籤、加密資料夾與離線格式轉換" width="100%">
-      <p><strong>標籤、加密鎖與離線轉換</strong><br>
-      支援顏色標籤與設定檔、密碼鎖定私密資料夾，以及全程於本機執行的檔案格式轉換。</p>
-    </td>
-  </tr>
+<tr>
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-views-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-views-light.svg"><img src="../images/readme/feat-views-dark.svg" alt="五種檢視，依窗格記憶" width="100%"></picture>
+<p><strong>五種檢視，依窗格記憶</strong><br>於格狀、清單、詳細資料、Miller 欄位與樹狀檢視間切換，每個分頁與分割窗格皆各自記住版面。</p>
+</td>
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-tabs-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-tabs-light.svg"><img src="../images/readme/feat-tabs-dark.svg" alt="分頁、分割窗格與工作階段自動還原" width="100%"></picture>
+<p><strong>分頁、分割窗格與工作階段自動還原</strong><br>拖曳任意分頁即可水平或垂直分割。已開啟的分頁、分割配置與路徑會在重新啟動後自動儲存並還原（亦可按 <kbd>Ctrl+Shift+T</kbd> 重新開啟已關閉分頁）。</p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-search-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-search-light.svg"><img src="../images/readme/feat-search-dark.svg" alt="即時模糊搜尋" width="100%"></picture>
+<p><strong>即時模糊搜尋</strong><br>背景索引服務在約 9 ms 內跨數百萬路徑搜尋檔案，搭配 <kbd>Ctrl+K</kbd> 資料夾跳轉與 <kbd>Ctrl+Shift+P</kbd> 命令面板。</p>
+</td>
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-convert-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-convert-light.svg"><img src="../images/readme/feat-convert-dark.svg" alt="離線本機格式轉換" width="100%"></picture>
+<p><strong>離線本機格式轉換</strong><br>從右鍵選單直接在本機轉換圖片、影片、音訊與文件，無須上傳任何資料。</p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-menus-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-menus-light.svg"><img src="../images/readme/feat-menus-dark.svg" alt="可搜尋右鍵選單" width="100%"></picture>
+<p><strong>可搜尋右鍵選單</strong><br>在任何檔案上按右鍵後直接輸入即可篩選動作，並支援 Windows 原生殼層擴充功能。</p>
+</td>
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-archives-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-archives-light.svg"><img src="../images/readme/feat-archives-dark.svg" alt="像資料夾般瀏覽壓縮檔" width="100%"></picture>
+<p><strong>像資料夾般瀏覽壓縮檔</strong><br>無須先解壓縮，直接瀏覽、搜尋與預覽 ZIP、RAR、7Z、TAR 與 ISO 內部檔案。</p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-preview-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-preview-light.svg"><img src="../images/readme/feat-preview-dark.svg" alt="空白鍵快速預覽與暫存區" width="100%"></picture>
+<p><strong>空白鍵快速預覽與暫存區</strong><br>按 <kbd>Space</kbd> 即時預覽圖片、PDF、Office 文件、影音與程式碼；可將檔案暫放於 Drop Zone 同時自由瀏覽其他資料夾。</p>
+</td>
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/readme/feat-network-dark.svg"><source media="(prefers-color-scheme: light)" srcset="../images/readme/feat-network-light.svg"><img src="../images/readme/feat-network-dark.svg" alt="雲端、NAS、加密資料夾與空間清理" width="100%"></picture>
+<p><strong>雲端、NAS、加密資料夾與空間清理</strong><br>於同一側邊欄掛載 Google Drive、OneDrive、Dropbox、SMB、SFTP、FTP 與 WebDAV，以密碼鎖定私密資料夾並分析清理磁碟空間。</p>
+</td>
+</tr>
 </table>
-
-<div align="center">
-  <img src="../images/readme/bento-extras.png" alt="可搜尋右鍵選單、徑向本機轉換器、即時主題與 Drop Zone" width="100%">
-  <p><sub><strong>可搜尋右鍵選單</strong>（整合原生 Windows Shell 動作）、<strong>徑向本機格式轉換器</strong>、<strong>即時淺色/深色主題 + VS Code 圖示包</strong>，以及<strong>常駐 Drop Zone 暫存區</strong>。</sub></p>
-</div>
 
 <details>
-<summary><strong>瀏覽 Windows 11 實機高解析度截圖（2560×1440）</strong></summary>
+<summary>Windows 11 實機截圖（2560×1440）</summary>
 
 <br>
 
 <table>
   <tr>
-    <td width="50%"><img src="../images/screenshots/atlas-store-01-split.png" alt="分割窗格與分頁" width="100%"></td>
-    <td width="50%"><img src="../images/screenshots/atlas-store-02-search.png" alt="子資料夾搜尋與 PDF 即時預覽" width="100%"></td>
+    <td width="50%"><img src="../images/screenshots/atlas-store-01-split.png" alt="Split panes and tabs" width="100%"></td>
+    <td width="50%"><img src="../images/screenshots/atlas-store-02-search.png" alt="Subfolder search with PDF preview" width="100%"></td>
   </tr>
   <tr>
-    <td width="50%"><img src="../images/screenshots/atlas-store-03-preview-img.png" alt="圖片即時預覽窗格" width="100%"></td>
-    <td width="50%"><img src="../images/screenshots/atlas-store-04-convert.png" alt="徑向格式選擇器" width="100%"></td>
+    <td width="50%"><img src="../images/screenshots/atlas-store-03-preview-img.png" alt="Image preview pane" width="100%"></td>
+    <td width="50%"><img src="../images/screenshots/atlas-store-04-convert.png" alt="Radial local format converter" width="100%"></td>
   </tr>
   <tr>
-    <td width="50%"><img src="../images/screenshots/atlas-store-05-palette.png" alt="可搜尋命令面板" width="100%"></td>
-    <td width="50%"><img src="../images/screenshots/atlas-store-06-tree.png" alt="可展開樹狀檢視" width="100%"></td>
+    <td width="50%"><img src="../images/screenshots/atlas-store-05-palette.png" alt="Command palette" width="100%"></td>
+    <td width="50%"><img src="../images/screenshots/atlas-store-06-tree.png" alt="Tree view" width="100%"></td>
   </tr>
   <tr>
-    <td width="50%"><img src="../images/screenshots/atlas-store-07-archive.png" alt="瀏覽 ZIP 壓縮檔" width="100%"></td>
-    <td width="50%"><img src="../images/screenshots/atlas-store-08-cloud.png" alt="新增 SFTP、SMB、WebDAV 與雲端硬碟" width="100%"></td>
+    <td width="50%"><img src="../images/screenshots/atlas-store-07-archive.png" alt="Archive browsing" width="100%"></td>
+    <td width="50%"><img src="../images/screenshots/atlas-store-08-cloud.png" alt="Cloud and server connections" width="100%"></td>
   </tr>
   <tr>
-    <td width="50%"><img src="../images/screenshots/atlas-store-09-theme.png" alt="即時切換淺色與深色主題" width="100%"></td>
-    <td width="50%"><img src="../images/screenshots/atlas-store-10-settings.png" alt="可搜尋設定與 Win+E 整合" width="100%"></td>
+    <td width="50%"><img src="../images/screenshots/atlas-store-09-theme.png" alt="Light and dark themes" width="100%"></td>
+    <td width="50%"><img src="../images/screenshots/atlas-store-10-settings.png" alt="Settings and Win+E integration" width="100%"></td>
   </tr>
 </table>
 
@@ -198,15 +156,15 @@ Atlas 深度運用作業系統原生底層機制——`NtQueryDirectoryFile` 核
 
 <br>
 
-## 安裝方式
+## 安裝
 
 ### Windows 10 / 11
 
-- **Microsoft Store（推薦）：** [前往 Microsoft Store 下載 Atlas](https://apps.microsoft.com/detail/9MX95D1GDMR3) — 免費安裝並自動更新。提供可選 <kbd>Win+E</kbd> 整合，解除安裝時自動還原 Windows 檔案總管。
+- **Microsoft Store（推薦）：** [於 Microsoft Store 取得 Atlas](https://apps.microsoft.com/detail/9MX95D1GDMR3) — 免費自動更新，支援選用 <kbd>Win+E</kbd> 整合，解除安裝時自動完整還原檔案總管。
 
 ### Linux (`x86_64`)
 
-提供經簽署的 **APT、DNF、Pacman、Zypper** 原生套件庫，並支援 **AUR**、**AppImage** 與 **Nix**：
+提供已簽署的 APT、DNF、Pacman、Zypper 原生套件庫，以及 AUR、AppImage 與 Nix：
 
 ```bash
 # 通用安裝腳本（APT · DNF · Pacman · Zypper）
@@ -214,60 +172,60 @@ curl -fsSL https://neondeex.github.io/atlas-filemanager/install-linux.sh | sudo 
 ```
 
 ```bash
-# Arch Linux (AUR)
+# Arch Linux（AUR）
 paru -S atlas-filemanager-bin
 ```
 
-- **AppImage 與壓縮檔：** 前往 [GitHub Releases](https://github.com/neondeex/atlas-filemanager/releases/latest) 下載
-- **簽署套件庫與 GPG：** [neondeex.github.io/atlas-filemanager](https://neondeex.github.io/atlas-filemanager/)
-- **Nix：** 專案根目錄已包含 `flake.nix`。
+- **AppImage 與封存檔：** [GitHub Releases](https://github.com/neondeex/atlas-filemanager/releases/latest)
+- **已簽署套件庫與 GPG：** [neondeex.github.io/atlas-filemanager](https://neondeex.github.io/atlas-filemanager/)
+- **Nix：** 儲存庫根目錄隨附 `flake.nix`。
 
-> **支援平台：** 現已推出 Windows 10/11 與 Linux 版本；macOS 正在規劃中。
+> **支援平台：** 現已支援 Windows 10/11 與 Linux；macOS 規劃中。
 >
-> **免費且開源：** Atlas 永久免費且不需帳號。選購的一次性 **Founding License** 可解鎖更高上限（更多分割窗格、設定檔、雲端連線、每日轉換次數與批次重新命名）並支持獨立開發，詳見 [atlasnative.com/#pricing](https://atlasnative.com/#pricing)。
+> **免費開源：** Atlas 永久免費且無須帳號。選購的一次性 **Founding License** 可提高上限（窗格、設定檔、雲端連線、每日轉換與批次重新命名）並支持獨立開發 — 詳見 [atlasnative.com/#pricing](https://atlasnative.com/#pricing)。
 
 <br>
 
-## 鍵盤快捷鍵
+## 鍵盤快速鍵
 
-所有快捷鍵皆可在設定（<kbd>Ctrl+,</kbd>）中搜尋並重新指定。
+所有快速鍵皆可在設定（<kbd>Ctrl+,</kbd>）中搜尋並重新對應。
 
-| 快捷鍵 | 功能 |
+| 快速鍵 | 動作 |
 |---|---|
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> | 命令面板 |
-| <kbd>Ctrl</kbd>+<kbd>K</kbd> | 模糊跳轉至資料夾 |
+| <kbd>Ctrl</kbd>+<kbd>K</kbd> | 前往資料夾（模糊跳轉） |
 | <kbd>Ctrl</kbd>+<kbd>L</kbd> | 聚焦並選取網址列 |
 | <kbd>Ctrl</kbd>+<kbd>T</kbd> / <kbd>Ctrl</kbd>+<kbd>W</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd> | 新增 / 關閉 / 重新開啟分頁 |
 | <kbd>Ctrl</kbd>+<kbd>Tab</kbd>, <kbd>Ctrl</kbd>+<kbd>1</kbd>–<kbd>9</kbd> | 切換分頁 |
-| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> / <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>S</kbd> | 水平 / 垂直分割窗格 |
-| <kbd>F6</kbd>, <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> | 切換窗格焦點 |
-| <kbd>Alt</kbd>+<kbd>←</kbd> / <kbd>Alt</kbd>+<kbd>→</kbd> / <kbd>Alt</kbd>+<kbd>↑</kbd> | 上一頁 / 下一頁 / 上一層資料夾 |
-| <kbd>Ctrl</kbd>+<kbd>F</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> | 篩選目錄 / 搜尋子資料夾 |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> / <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>S</kbd> | 水平 / 垂直分割 |
+| <kbd>F6</kbd>, <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> | 在窗格間移動焦點 |
+| <kbd>Alt</kbd>+<kbd>←</kbd> / <kbd>Alt</kbd>+<kbd>→</kbd> / <kbd>Alt</kbd>+<kbd>↑</kbd> | 上一頁 / 下一頁 / 上層資料夾 |
+| <kbd>Ctrl</kbd>+<kbd>F</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> | 篩選目前資料夾 / 搜尋子資料夾 |
 | <kbd>Space</kbd>, <kbd>Ctrl</kbd>+<kbd>I</kbd> | 快速預覽 / 檢閱器 |
 | <kbd>F2</kbd> | 重新命名 / 批次重新命名 |
 | <kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> | 復原 / 重做檔案操作 |
 | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd> | 本機格式轉換器 |
-| <kbd>Ctrl</kbd>+<kbd>,</kbd> | 開啟設定 |
+| <kbd>Ctrl</kbd>+<kbd>,</kbd> | 設定 |
 
 <br>
 
 ## 從原始碼建置
 
-**系統需求：** [Rust](https://rustup.rs/)（確切工具鏈版本鎖定於 [`rust-toolchain.toml`](../../rust-toolchain.toml)，`cargo` 會自動選用）。
+**需求：** [Rust](https://rustup.rs/)（工具鏈固定於 [`rust-toolchain.toml`](../../rust-toolchain.toml)，由 `cargo` 自動選取）。
 
 - **Windows 10/11：** Visual Studio Build Tools（MSVC + Windows SDK）。
-- **Linux：** `clang`、`pkg-config`、Vulkan、X11/Wayland、OpenSSL、ALSA、Fontconfig、bzip2、lzma 與 `ffmpeg` 開發套件（完整 `apt` 清單請參考 [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)）。
+- **Linux：** `clang`、`pkg-config`、Vulkan、X11/Wayland、OpenSSL、ALSA、Fontconfig、bzip2、lzma 與 `ffmpeg` 開發套件（見 [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)）。
 
 ```bash
 git clone https://github.com/neondeex/atlas-filemanager.git
 cd atlas-filemanager
 
-cargo run --release          # 編譯並啟動 Atlas
-cargo check --workspace      # 檢查整個工作區型別
+cargo run --release          # 建置並啟動 Atlas
+cargo check --workspace      # 檢查整個 workspace 型別
 cargo test --workspace       # 執行所有測試
 ```
 
-首次編譯會建置 GPUI，需數分鐘時間。實用別名位於 [`.cargo/config.toml`](../../.cargo/config.toml)。欲測試選用免費版限制，請參閱 [建置版本指南](../build-editions.md)。
+首次建置需編譯 GPUI，約需數分鐘。常用別名位於 [`.cargo/config.toml`](../../.cargo/config.toml)；如需測試 Free 版上限，請參閱 [Build editions](../../docs/build-editions.md)。
 
 <br>
 
@@ -275,30 +233,30 @@ cargo test --workspace       # 執行所有測試
 
 | 路徑 | 職責 |
 |---|---|
-| `crates/atlas-model` | 共用資料型別、設定與應用狀態 |
+| `crates/atlas-model` | 共用資料型別、設定與應用程式狀態 |
 | `crates/atlas-core` | 檔案系統、搜尋、預覽、本機轉換、壓縮檔、雲端與網路 |
-| `crates/atlas-ui` | GPUI 桌面介面：檢視、浮層、拖放、主題與多語系 |
+| `crates/atlas-ui` | GPUI 桌面介面：檢視、浮層、拖放、佈景主題與語系 |
 | `crates/atlas-win-space` | Windows 磁碟空間分析與清理引擎 |
 | `crates/atlas-search-service` | 背景索引搜尋服務 |
-| `extensions/` | 官方宣告式與 Sidecar 擴充功能（圖示、縮圖、Pandoc、Opus、雲端） |
-| `vendor/` | GPUI 與 `gpui-component` 的客製分支（Apache-2.0） |
-| `docs/` | 架構指南、建置版本與擴充開發文件 |
+| `extensions/` | 官方宣告式與 sidecar 擴充套件（圖示、縮圖、Pandoc、Opus、雲端） |
+| `vendor/` | 經修補的 GPUI 與 `gpui-component` 分支（Apache-2.0） |
+| `docs/` | 架構指南、建置版本說明與擴充套件 SDK 文件 |
 
-請閱讀 [ARCHITECTURE.md](../../ARCHITECTURE.md) 了解模組相依規範，以及 [docs/extensions.md](../extensions.md) 開發專屬擴充功能。
+請參閱 [ARCHITECTURE.md](../../ARCHITECTURE.md) 了解 crate 相依規則，並參閱 [docs/extensions.md](../../docs/extensions.md) 開發擴充套件。
 
 <br>
 
 ## 參與貢獻
 
-歡迎回報錯誤、提出想法、貢獻翻譯與提交 Pull Request。
+歡迎回報問題、提供翻譯與提交 Pull Request。
 
-- 開啟 PR 前請先閱讀 [CONTRIBUTING.md](../../CONTRIBUTING.md) 與[行為準則](../../CODE_OF_CONDUCT.md)。
-- 大型功能變更或問題回報，請先開啟 [Issue](https://github.com/neondeex/atlas-filemanager/issues)。
-- 加入 [Discord](https://discord.gg/aeAvQ27bgG) 與開發團隊交流並為開發藍圖投票。
-- 私密回報資安漏洞請參閱 [SECURITY.md](../../SECURITY.md)。
+- 開啟 PR 前請先閱讀 [CONTRIBUTING.md](../../CONTRIBUTING.md) 與 [行為準則](../../CODE_OF_CONDUCT.md)。
+- 透過 [issue](https://github.com/neondeex/atlas-filemanager/issues) 回報錯誤或討論提案。
+- 加入 [Discord](https://discord.gg/aeAvQ27bgG) 參與討論與路線圖回饋。
+- 安全性通報請參閱 [SECURITY.md](../../SECURITY.md)。
 
 ## License
 
-Atlas 依據 **[GNU AGPL v3.0 或更新版本](../../LICENSE)** 授權。第三方元件保有其各自授權，詳見 [NOTICE](../../NOTICE) 與 [`legal/THIRD-PARTY-NOTICES.txt`](../../legal/THIRD-PARTY-NOTICES.txt)。
+Atlas 採用 **[GNU AGPL v3.0 或更新版本](../../LICENSE)** 授權。第三方元件保有各自授權；詳見 [NOTICE](../../NOTICE) 與 [`legal/THIRD-PARTY-NOTICES.txt`](../../legal/THIRD-PARTY-NOTICES.txt)。
 
-Atlas 名稱與標誌不受 AGPL 授權涵蓋。
+Atlas 名稱與標誌不在 AGPL 授權範圍內。

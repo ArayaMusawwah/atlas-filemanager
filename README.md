@@ -11,186 +11,144 @@
   <a href="docs/i18n/README.ru.md">Русский</a>
 </p>
 
-<div align="center">
-
-<a href="https://atlasnative.com">
-  <img src="docs/images/readme/hero.png" alt="Atlas — Native, GPU-accelerated file manager built with Rust and GPUI" width="100%">
-</a>
-
-# Atlas
-
-**The file manager at the speed of thought.**
-
-A native, GPU-accelerated, local-first file manager for **Windows** and **Linux**. Built from scratch with **Rust** and **[GPUI](https://www.gpui.rs/)**.
-
-<p>
-  <a href="https://apps.microsoft.com/detail/9MX95D1GDMR3"><img src="https://img.shields.io/badge/Microsoft_Store-Windows_10_%7C_11-0078D4?style=for-the-badge&logo=microsoft&logoColor=white" alt="Get it on Microsoft Store"></a>
-  <a href="https://github.com/neondeex/atlas-filemanager/releases/latest"><img src="https://img.shields.io/badge/Linux_Packages-APT_%C2%B7_DNF_%C2%B7_AUR_%C2%B7_AppImage-FF5A1F?style=for-the-badge&logo=linux&logoColor=white" alt="Download for Linux"></a>
-  <a href="https://atlasnative.com"><img src="https://img.shields.io/badge/atlasnative.com-141416?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Website"></a>
-  <a href="https://discord.gg/aeAvQ27bgG"><img src="https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a>
-</p>
-
-<p>
-  <a href="https://github.com/neondeex/atlas-filemanager/releases/latest"><img src="https://img.shields.io/github/v/release/neondeex/atlas-filemanager?style=flat-square&label=release&labelColor=141416&color=ff5a1f" alt="Latest release"></a>
-  <a href="https://github.com/neondeex/atlas-filemanager/stargazers"><img src="https://img.shields.io/github/stars/neondeex/atlas-filemanager?style=flat-square&labelColor=141416&color=ff9a5c" alt="GitHub stars"></a>
-  <img src="https://img.shields.io/badge/Built_with-Rust_%2B_GPUI-141416?style=flat-square&logo=rust&logoColor=ff5a1f" alt="Built with Rust + GPUI">
-  <img src="https://img.shields.io/badge/Platforms-Windows_%7C_Linux-141416?style=flat-square&labelColor=141416&color=2c2c30" alt="Platforms: Windows and Linux">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0--or--later-141416?style=flat-square&labelColor=141416&color=2c2c30" alt="License: AGPL-3.0-or-later"></a>
-</p>
-
-</div>
-
 <br>
 
-<table>
-  <tr>
-    <td width="33%" valign="top">
-      <strong>GPU-Accelerated &amp; Instant</strong><br>
-      Every pixel is drawn on the GPU with Rust and GPUI. Opens a 100,000-file folder in <strong>48 ms</strong>, launches in <strong>53 ms</strong> warm, and scrolls smoothly at your display's full refresh rate.
-    </td>
-    <td width="33%" valign="top">
-      <strong>100% Local-First</strong><br>
-      Your files never leave your PC. Convert images, video, audio and documents offline, browse archives without extracting, lock private folders, and mount cloud or NAS shares only when you ask.
-    </td>
-    <td width="33%" valign="top">
-      <strong>Built for Power Users</strong><br>
-      Five views chosen per pane, drag-to-split tabs with <strong>automatic session restore</strong>, <strong>9 ms</strong> indexed fuzzy search, searchable right-click menus, command palette, persistent drop zone, live themes and first-party extensions.
-    </td>
-  </tr>
-</table>
-
-<br>
-
-## Official Teaser
-
 <div align="center">
-  <a href="https://atlasnative.com/media/atlas-teaser.mp4">
-    <img src="docs/images/readme/teaser.webp" alt="Watch the Atlas official 2:28 teaser in 1080p60" width="100%">
-  </a>
+  <a href="https://atlasnative.com"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/mark-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/images/readme/mark-light.svg"><img src="docs/images/readme/mark-dark.svg" alt="Atlas" width="44" height="44"></picture></a>
+  <br><br>
+  <h3>The file manager<br>at the speed of thought.</h3>
+  <p>Native, GPU-accelerated and local-first — built with Rust and GPUI for Windows and Linux.</p>
+  <br>
   <p>
-    <sub>
-      Click to stream the <strong>2:28 official teaser (1080p60)</strong> directly, or watch it in theater mode on <a href="https://atlasnative.com"><strong>atlasnative.com</strong></a>.
-    </sub>
+    <a href="https://apps.microsoft.com/detail/9MX95D1GDMR3">Microsoft Store</a>
+    &nbsp;&nbsp;·&nbsp;&nbsp;
+    <a href="#install">Linux</a>
+    &nbsp;&nbsp;·&nbsp;&nbsp;
+    <a href="https://atlasnative.com">Website</a>
+    &nbsp;&nbsp;·&nbsp;&nbsp;
+    <a href="https://atlasnative.com/benchmarks">Benchmarks</a>
+    &nbsp;&nbsp;·&nbsp;&nbsp;
+    <a href="https://discord.gg/aeAvQ27bgG">Discord</a>
   </p>
+  <br>
+  <a href="https://atlasnative.com"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/hero-dark.webp"><source media="(prefers-color-scheme: light)" srcset="docs/images/readme/hero-light.webp"><img src="docs/images/readme/hero-dark.webp" alt="Atlas file manager window" width="100%"></picture></a>
 </div>
 
 <br>
 
-## Performance & Benchmarks
-
-Atlas is engineered around native OS primitives — `NtQueryDirectoryFile` kernel enumeration, O(1) virtualized rendering, seek-penalty-aware parallel `CopyFile2`, and atomic NTFS metadata operations.
+## Teaser
 
 <div align="center">
-  <a href="https://atlasnative.com/benchmarks">
-    <img src="docs/images/readme/benchmarks.png" alt="Atlas measured Windows 11 benchmarks vs Windows Explorer: 53 ms warm first render, 48 ms to open 100,000 files (100x+ faster), <1 ms same-volume move (28x faster), 356 ms to copy 2,000 small files (5.6x faster), 119 ms fast delete (5.2x faster)" width="100%">
-  </a>
+  <a href="https://atlasnative.com/media/atlas-teaser.mp4"><img src="docs/images/readme/teaser.webp" alt="Atlas teaser video" width="100%"></a>
+  <p><sub>Full 2:28 teaser with sound: <a href="https://atlasnative.com/media/atlas-teaser.mp4">1080p60 MP4</a> · <a href="https://atlasnative.com">atlasnative.com</a></sub></p>
 </div>
+
+<br>
+
+## Performance
+
+<p>Built on native OS primitives — <code>NtQueryDirectoryFile</code> kernel enumeration, O(1) virtualized GPU rendering, seek-penalty-aware parallel <code>CopyFile2</code>, and atomic NTFS metadata operations.</p>
+
+<br>
+
+<div align="center">
+  <a href="https://atlasnative.com/benchmarks"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/stats-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/images/readme/stats-light.svg"><img src="docs/images/readme/stats-dark.svg" alt="Atlas measured Windows 11 startup and Explorer comparison benchmarks" width="100%"></picture></a>
+</div>
+
+<br>
 
 <details>
-<summary><strong>Full benchmark breakdown &amp; test methodology (Windows 11)</strong></summary>
+<summary>Methodology and raw numbers (Windows 11)</summary>
 
 <br>
 
-All numbers are medians across 3–5 runs on **Windows 11** (`AMD Ryzen 7 5800X`, `NVIDIA GeForce RTX 3070`, local NVMe SSD, release-perf build). Results vary by hardware, storage media and antivirus configuration. See the full report on [atlasnative.com/benchmarks](https://atlasnative.com/benchmarks).
+<p>Medians across 3–5 runs on <strong>Windows 11</strong> (<code>AMD Ryzen 7 5800X</code>, <code>NVIDIA GeForce RTX 3070</code>, local NVMe SSD, release-perf build). Results vary by hardware, storage media and antivirus configuration. Full report at <a href="https://atlasnative.com/benchmarks">atlasnative.com/benchmarks</a>.</p>
 
 | Operation | Atlas | Windows Explorer | Speedup |
 |---|---:|---:|---:|
-| **Warm window open** (first render / full window) | **53 ms** / **97 ms** | — | ~100 ms end-to-end |
-| **Cold process launch** (WARP fast-boot → GPU hot-swap) | **155 ms** | — | 161 ms with preview open |
-| **Raw kernel enumeration** (100,000 files, `NtQueryDirectoryFile`) | **37 ms** | — | — |
-| **Open &amp; sort 100,000-file folder** (full UI load) | **48 ms** | 5,000 ms+ | **100×+ faster** |
-| **Same-volume move** (128 MiB NTFS metadata rename) | **0.45 ms** (`<1 ms`) | 12.6 ms | **28× faster** |
-| **Copy 2,000 × 4 KiB small files** (parallel `CopyFile2`) | **356 ms** | 1,979 ms | **5.6× faster** |
-| **Fast permanent delete** (2,000 files, parallel) | **119 ms** | 617 ms | **5.2× faster** |
-| **Copy 128 MiB single file** (`3,360 MiB/s`) | **38 ms** | 67 ms | **1.8× faster** |
+| Warm window open (first render / full window) | **53 ms** / **97 ms** | — | ~100 ms end-to-end |
+| Cold process launch (WARP fast-boot → GPU hot-swap) | **155 ms** | — | 161 ms with preview |
+| Raw kernel enumeration (100,000 files, `NtQueryDirectoryFile`) | **37 ms** | — | — |
+| Open & sort 100,000-file folder (full UI load) | **48 ms** | 5,000 ms+ | **100×+ faster** |
+| Same-volume move (128 MiB NTFS metadata rename) | **0.45 ms** (`<1 ms`) | 12.6 ms | **28× faster** |
+| Copy 2,000 × 4 KiB small files (parallel `CopyFile2`) | **356 ms** | 1,979 ms | **5.6× faster** |
+| Fast permanent delete (2,000 files, parallel) | **119 ms** | 617 ms | **5.2× faster** |
+| Copy 128 MiB single file (`3,360 MiB/s`) | **38 ms** | 67 ms | **1.8× faster** |
 
 </details>
 
 <br>
 
-## Features at a Glance
+## Features
 
 <table>
-  <tr>
-    <td width="50%" valign="top">
-      <img src="docs/images/readme/3d-views.webp" alt="Five views: Grid, List, Details, Miller columns and Tree" width="100%">
-      <p><strong>Five views, chosen per pane</strong><br>
-      Switch effortlessly between <strong>Grid</strong>, <strong>List</strong>, <strong>Details</strong>, <strong>Miller columns</strong> and <strong>Tree</strong>. Every tab and split remembers its own layout.</p>
-    </td>
-    <td width="50%" valign="top">
-      <img src="docs/images/readme/3d-tabs.webp" alt="Tabs and drag-to-split panes" width="100%">
-      <p><strong>Tabs, split panes &amp; session restore</strong><br>
-      Drag any tab to split horizontally or vertically, drag and drop files across panes, and pick up right where you left off — open tabs and split layouts are <strong>automatically saved and restored</strong> across restarts (plus <kbd>Ctrl+Shift+T</kbd> to reopen closed tabs).</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <img src="docs/images/readme/3d-search.webp" alt="Instant indexed fuzzy search in 9 ms" width="100%">
-      <p><strong>Instant indexed fuzzy search</strong><br>
-      A background search service finds files across millions of paths in milliseconds as you type — plus <kbd>Ctrl+K</kbd> folder jump and <kbd>Ctrl+Shift+P</kbd> command palette.</p>
-    </td>
-    <td width="50%" valign="top">
-      <img src="docs/images/readme/3d-preview.webp" alt="Instant Quick Look preview on Space" width="100%">
-      <p><strong>Hit Space, preview anything</strong><br>
-      Press <kbd>Space</kbd> for instant previews of images, video, audio, PDFs, Office documents, syntax-highlighted code and archives.</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <img src="docs/images/readme/3d-archives.webp" alt="Browse ZIP, RAR, 7z, TAR and ISO archives like folders" width="100%">
-      <p><strong>Open archives like folders</strong><br>
-      Browse, search and preview files inside <strong>ZIP, RAR, 7z, TAR</strong> and <strong>ISO</strong> archives directly without extracting them first.</p>
-    </td>
-    <td width="50%" valign="top">
-      <img src="docs/images/readme/3d-storage.webp" alt="Visual disk space analyzer and safe cleanup" width="100%">
-      <p><strong>Space, reclaimed</strong><br>
-      See what fills every drive with an interactive visual analyzer and clean gigabytes of clutter safely in one pass.</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <img src="docs/images/readme/3d-network.webp" alt="Cloud drives and network servers in one sidebar" width="100%">
-      <p><strong>Every server, one sidebar</strong><br>
-      Connect <strong>Google Drive, OneDrive, Dropbox</strong> and rclone providers alongside native <strong>SMB</strong> (<code>\\server\share</code>), <strong>SFTP, FTP</strong> and <strong>WebDAV</strong> — mounted like local disks.</p>
-    </td>
-    <td width="50%" valign="top">
-      <img src="docs/images/readme/3d-details.webp" alt="Color tags, password-locked folders and local conversion" width="100%">
-      <p><strong>Tags, locks &amp; offline conversion</strong><br>
-      Organize with color tags and profiles, protect sensitive directories behind a password, and convert media locally without uploading a single byte.</p>
-    </td>
-  </tr>
+<tr>
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/feat-views-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/images/readme/feat-views-light.svg"><img src="docs/images/readme/feat-views-dark.svg" alt="Five views, per pane" width="100%"></picture>
+<p><strong>Five views, per pane</strong><br>Switch between Grid, List, Details, Miller columns, and Tree. Each tab and split pane remembers its own layout.</p>
+</td>
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/feat-tabs-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/images/readme/feat-tabs-light.svg"><img src="docs/images/readme/feat-tabs-dark.svg" alt="Tabs, splits & session restore" width="100%"></picture>
+<p><strong>Tabs, splits & session restore</strong><br>Drag any tab into a horizontal or vertical split. Open tabs, split layouts, and folder paths are saved and restored automatically on relaunch (plus <kbd>Ctrl+Shift+T</kbd> to reopen closed tabs).</p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/feat-search-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/images/readme/feat-search-light.svg"><img src="docs/images/readme/feat-search-dark.svg" alt="Instant fuzzy search" width="100%"></picture>
+<p><strong>Instant fuzzy search</strong><br>Background indexed search finds files across millions of paths in ~9 ms, alongside <kbd>Ctrl+K</kbd> folder jump and <kbd>Ctrl+Shift+P</kbd> command palette.</p>
+</td>
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/feat-convert-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/images/readme/feat-convert-light.svg"><img src="docs/images/readme/feat-convert-dark.svg" alt="Offline format conversion" width="100%"></picture>
+<p><strong>Offline format conversion</strong><br>Convert images, video, audio, and documents locally from the context menu without uploading files anywhere.</p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/feat-menus-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/images/readme/feat-menus-light.svg"><img src="docs/images/readme/feat-menus-dark.svg" alt="Searchable context menus" width="100%"></picture>
+<p><strong>Searchable context menus</strong><br>Right-click any file and start typing to filter actions immediately, including native Windows shell extensions.</p>
+</td>
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/feat-archives-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/images/readme/feat-archives-light.svg"><img src="docs/images/readme/feat-archives-dark.svg" alt="Archives as folders" width="100%"></picture>
+<p><strong>Archives as folders</strong><br>Browse, search, and preview files inside ZIP, RAR, 7Z, TAR, and ISO archives without extracting first.</p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/feat-preview-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/images/readme/feat-preview-light.svg"><img src="docs/images/readme/feat-preview-dark.svg" alt="Quick Look & Drop Zone" width="100%"></picture>
+<p><strong>Quick Look & Drop Zone</strong><br>Press <kbd>Space</kbd> to preview images, PDFs, Office files, media, and syntax-highlighted code. Park files in the Drop Zone while navigating elsewhere.</p>
+</td>
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/feat-network-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/images/readme/feat-network-light.svg"><img src="docs/images/readme/feat-network-dark.svg" alt="Cloud, NAS, vault & cleanup" width="100%"></picture>
+<p><strong>Cloud, NAS, vault & cleanup</strong><br>Mount Google Drive, OneDrive, Dropbox, SMB, SFTP, FTP, and WebDAV in one sidebar, lock private folders behind a password, and analyze or reclaim disk space.</p>
+</td>
+</tr>
 </table>
 
-<div align="center">
-  <img src="docs/images/readme/bento-extras.png" alt="Searchable context menus, radial format converter, live themes and drop zone" width="100%">
-  <p><sub><strong>Searchable context menus</strong> (including native Windows shell actions), <strong>radial local converter</strong>, <strong>live Light &amp; Dark themes + VS Code icon packs</strong>, and a <strong>persistent Drop Zone</strong>.</sub></p>
-</div>
-
 <details>
-<summary><strong>Explore real Windows 11 app screenshots (2560×1440)</strong></summary>
+<summary>Windows 11 screenshots (2560×1440)</summary>
 
 <br>
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/screenshots/atlas-store-01-split.png" alt="Split panes and tabs in Atlas" width="100%"></td>
-    <td width="50%"><img src="docs/images/screenshots/atlas-store-02-search.png" alt="Subfolder search with live PDF preview" width="100%"></td>
+    <td width="50%"><img src="docs/images/screenshots/atlas-store-01-split.png" alt="Split panes and tabs" width="100%"></td>
+    <td width="50%"><img src="docs/images/screenshots/atlas-store-02-search.png" alt="Subfolder search with PDF preview" width="100%"></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/images/screenshots/atlas-store-03-preview-img.png" alt="Live image preview pane" width="100%"></td>
-    <td width="50%"><img src="docs/images/screenshots/atlas-store-04-convert.png" alt="Radial format picker for local conversion" width="100%"></td>
+    <td width="50%"><img src="docs/images/screenshots/atlas-store-03-preview-img.png" alt="Image preview pane" width="100%"></td>
+    <td width="50%"><img src="docs/images/screenshots/atlas-store-04-convert.png" alt="Radial local format converter" width="100%"></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/images/screenshots/atlas-store-05-palette.png" alt="Searchable command palette" width="100%"></td>
-    <td width="50%"><img src="docs/images/screenshots/atlas-store-06-tree.png" alt="Expandable Tree view" width="100%"></td>
+    <td width="50%"><img src="docs/images/screenshots/atlas-store-05-palette.png" alt="Command palette" width="100%"></td>
+    <td width="50%"><img src="docs/images/screenshots/atlas-store-06-tree.png" alt="Tree view" width="100%"></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/images/screenshots/atlas-store-07-archive.png" alt="Browsing inside ZIP archives" width="100%"></td>
-    <td width="50%"><img src="docs/images/screenshots/atlas-store-08-cloud.png" alt="Adding SFTP, SMB, WebDAV and cloud drives" width="100%"></td>
+    <td width="50%"><img src="docs/images/screenshots/atlas-store-07-archive.png" alt="Archive browsing" width="100%"></td>
+    <td width="50%"><img src="docs/images/screenshots/atlas-store-08-cloud.png" alt="Cloud and server connections" width="100%"></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/images/screenshots/atlas-store-09-theme.png" alt="Live Light and Dark themes" width="100%"></td>
-    <td width="50%"><img src="docs/images/screenshots/atlas-store-10-settings.png" alt="Searchable settings with Win+E integration" width="100%"></td>
+    <td width="50%"><img src="docs/images/screenshots/atlas-store-09-theme.png" alt="Light and dark themes" width="100%"></td>
+    <td width="50%"><img src="docs/images/screenshots/atlas-store-10-settings.png" alt="Settings and Win+E integration" width="100%"></td>
   </tr>
 </table>
 
@@ -202,11 +160,11 @@ All numbers are medians across 3–5 runs on **Windows 11** (`AMD Ryzen 7 5800X`
 
 ### Windows 10 / 11
 
-- **Microsoft Store (recommended):** [Get Atlas on the Microsoft Store](https://apps.microsoft.com/detail/9MX95D1GDMR3) — free to install with automatic updates. Includes opt-in <kbd>Win+E</kbd> integration that restores File Explorer cleanly on uninstall.
+- **Microsoft Store (recommended):** [Get Atlas on the Microsoft Store](https://apps.microsoft.com/detail/9MX95D1GDMR3) — free, auto-updating, with opt-in <kbd>Win+E</kbd> integration that cleanly restores File Explorer on uninstall.
 
 ### Linux (`x86_64`)
 
-Signed native repositories for **APT, DNF, Pacman, Zypper**, plus **AUR**, **AppImage**, and **Nix**:
+Signed native repositories for APT, DNF, Pacman, and Zypper, plus AUR, AppImage, and Nix:
 
 ```bash
 # Universal installer (APT · DNF · Pacman · Zypper)
@@ -218,13 +176,13 @@ curl -fsSL https://neondeex.github.io/atlas-filemanager/install-linux.sh | sudo 
 paru -S atlas-filemanager-bin
 ```
 
-- **AppImage &amp; Tarballs:** Download from [GitHub Releases](https://github.com/neondeex/atlas-filemanager/releases/latest)
-- **Signed Repositories &amp; GPG:** [neondeex.github.io/atlas-filemanager](https://neondeex.github.io/atlas-filemanager/)
-- **Nix:** A `flake.nix` is included in the repository root.
+- **AppImage & tarballs:** [GitHub Releases](https://github.com/neondeex/atlas-filemanager/releases/latest)
+- **Signed repositories & GPG:** [neondeex.github.io/atlas-filemanager](https://neondeex.github.io/atlas-filemanager/)
+- **Nix:** `flake.nix` is included at the repository root.
 
-> **Platforms:** Windows 10/11 and Linux are available now; macOS is on the roadmap.
+> **Platforms:** Windows 10/11 and Linux are available now; macOS is planned.
 >
-> **Free &amp; Open Source:** Atlas is free forever with no account required. An optional one-time **Founding License** unlocks higher limits (more panes, profiles, cloud connections, daily conversions and batch rename) and funds independent development — see [atlasnative.com/#pricing](https://atlasnative.com/#pricing).
+> **Free & open source:** Atlas is free to use with no account required. An optional one-time **Founding License** raises limits (panes, profiles, cloud connections, daily conversions, batch rename) and funds independent development — see [atlasnative.com/#pricing](https://atlasnative.com/#pricing).
 
 <br>
 
@@ -236,7 +194,7 @@ Every shortcut can be searched and remapped in Settings (<kbd>Ctrl+,</kbd>).
 |---|---|
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> | Command palette |
 | <kbd>Ctrl</kbd>+<kbd>K</kbd> | Go to folder (fuzzy jump) |
-| <kbd>Ctrl</kbd>+<kbd>L</kbd> | Focus &amp; select address bar |
+| <kbd>Ctrl</kbd>+<kbd>L</kbd> | Focus and select address bar |
 | <kbd>Ctrl</kbd>+<kbd>T</kbd> / <kbd>Ctrl</kbd>+<kbd>W</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd> | New / close / reopen tab |
 | <kbd>Ctrl</kbd>+<kbd>Tab</kbd>, <kbd>Ctrl</kbd>+<kbd>1</kbd>–<kbd>9</kbd> | Switch tabs |
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> / <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>S</kbd> | Split horizontally / vertically |
@@ -253,21 +211,21 @@ Every shortcut can be searched and remapped in Settings (<kbd>Ctrl+,</kbd>).
 
 ## Build from Source
 
-**Requirements:** [Rust](https://rustup.rs/) (the exact toolchain is pinned in [`rust-toolchain.toml`](rust-toolchain.toml) and selected automatically by `cargo`).
+**Requirements:** [Rust](https://rustup.rs/) (toolchain pinned in [`rust-toolchain.toml`](rust-toolchain.toml), selected automatically by `cargo`).
 
 - **Windows 10/11:** Visual Studio Build Tools (MSVC + Windows SDK).
-- **Linux:** `clang`, `pkg-config`, Vulkan, X11/Wayland, OpenSSL, ALSA, Fontconfig, bzip2, lzma and `ffmpeg` development packages (see [`.github/workflows/ci.yml`](.github/workflows/ci.yml) for the exact `apt` list).
+- **Linux:** `clang`, `pkg-config`, Vulkan, X11/Wayland, OpenSSL, ALSA, Fontconfig, bzip2, lzma and `ffmpeg` dev packages (see [`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
 
 ```bash
 git clone https://github.com/neondeex/atlas-filemanager.git
 cd atlas-filemanager
 
 cargo run --release          # build and launch Atlas
-cargo check --workspace      # type-check the entire workspace
+cargo check --workspace      # type-check the workspace
 cargo test --workspace       # run all tests
 ```
 
-The first build compiles GPUI and takes a few minutes. Useful aliases live in [`.cargo/config.toml`](.cargo/config.toml). To try the opt-in Free edition limits, see [Build editions](docs/build-editions.md).
+The first build compiles GPUI and takes a few minutes. Useful aliases live in [`.cargo/config.toml`](.cargo/config.toml). For opt-in Free edition limits, see [Build editions](docs/build-editions.md).
 
 <br>
 
@@ -276,26 +234,26 @@ The first build compiles GPUI and takes a few minutes. Useful aliases live in [`
 | Path | Responsibility |
 |---|---|
 | `crates/atlas-model` | Shared data types, settings and application state |
-| `crates/atlas-core` | File system, search, preview, local conversion, archives, cloud &amp; network |
-| `crates/atlas-ui` | GPUI desktop UI: views, overlays, drag &amp; drop, themes and localization |
+| `crates/atlas-core` | File system, search, preview, local conversion, archives, cloud & network |
+| `crates/atlas-ui` | GPUI desktop UI: views, overlays, drag & drop, themes and localization |
 | `crates/atlas-win-space` | Windows disk-space analyzer and cleanup engine |
 | `crates/atlas-search-service` | Background indexed search service |
 | `extensions/` | First-party declarative and sidecar extensions (icons, thumbnails, Pandoc, Opus, cloud) |
 | `vendor/` | Patched forks of GPUI and `gpui-component` (Apache-2.0) |
 | `docs/` | Architecture guides, build editions and extension SDK docs |
 
-Read [ARCHITECTURE.md](ARCHITECTURE.md) for crate dependency rules and [docs/extensions.md](docs/extensions.md) to build your own extension.
+See [ARCHITECTURE.md](ARCHITECTURE.md) for crate dependency rules and [docs/extensions.md](docs/extensions.md) to write an extension.
 
 <br>
 
 ## Contributing
 
-Bug reports, ideas, translations and pull requests are always welcome.
+Bug reports, translations and pull requests are welcome.
 
-- Read [CONTRIBUTING.md](CONTRIBUTING.md) and our [Code of Conduct](CODE_OF_CONDUCT.md) before opening a PR.
-- Open an [issue](https://github.com/neondeex/atlas-filemanager/issues) to discuss larger features or report bugs.
-- Join the [Discord](https://discord.gg/aeAvQ27bgG) to chat with the developers and vote on the roadmap.
-- To report a security vulnerability privately, see [SECURITY.md](SECURITY.md).
+- Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md) before opening a PR.
+- Open an [issue](https://github.com/neondeex/atlas-filemanager/issues) to report bugs or propose changes.
+- Join [Discord](https://discord.gg/aeAvQ27bgG) for discussion and roadmap feedback.
+- For security disclosures, see [SECURITY.md](SECURITY.md).
 
 ## License
 

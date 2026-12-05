@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="180" viewBox="0 0 420 180" fill="none">
+  <!-- View switcher pill -->
+  <rect x="64" y="10" width="292" height="28" rx="14" fill="rgba(31,35,40,0.03)" stroke="rgba(31,35,40,0.14)"/>
+  <rect x="234" y="13" width="60" height="22" rx="11" fill="rgba(232,73,18,0.10)" stroke="rgba(232,73,18,0.55)"/>
+  <text x="95" y="28" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#59636e" text-anchor="middle">Grid</text>
+  <text x="148" y="28" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#59636e" text-anchor="middle">List</text>
+  <text x="202" y="28" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#59636e" text-anchor="middle">Details</text>
+  <text x="264" y="28" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#e84912" text-anchor="middle">Miller</text>
+  <text x="324" y="28" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#59636e" text-anchor="middle">Tree</text>
+
+  <!-- Minimalist Miller frame -->
+  <rect x="24" y="48" width="372" height="122" rx="12" fill="rgba(31,35,40,0.03)" stroke="rgba(31,35,40,0.14)"/>
+  <line x1="148" y1="48" x2="148" y2="170" stroke="rgba(31,35,40,0.08)"/>
+  <line x1="272" y1="48" x2="272" y2="170" stroke="rgba(31,35,40,0.08)"/>
+
+  <!-- Col 1 -->
+  <rect x="30" y="56" width="112" height="22" rx="6" fill="rgba(31,35,40,0.07)"/>
+  <g transform="translate(38 60) scale(0.9)"><path d="M1.5 3.5A1.5 1.5 0 0 1 3 2h3.4c.4 0 .8.2 1.1.5l1 1H13a1.5 1.5 0 0 1 1.5 1.5v6.5A1.5 1.5 0 0 1 13 13H3a1.5 1.5 0 0 1-1.5-1.5V3.5Z" fill="#1f2328"/></g><text x="58" y="71" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#1f2328">projects</text>
+  <g transform="translate(38 86) scale(0.9)"><path d="M1.5 3.5A1.5 1.5 0 0 1 3 2h3.4c.4 0 .8.2 1.1.5l1 1H13a1.5 1.5 0 0 1 1.5 1.5v6.5A1.5 1.5 0 0 1 13 13H3a1.5 1.5 0 0 1-1.5-1.5V3.5Z" fill="#6e7781"/></g><text x="58" y="97" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e">Documents</text>
+  <g transform="translate(38 112) scale(0.9)"><path d="M1.5 3.5A1.5 1.5 0 0 1 3 2h3.4c.4 0 .8.2 1.1.5l1 1H13a1.5 1.5 0 0 1 1.5 1.5v6.5A1.5 1.5 0 0 1 13 13H3a1.5 1.5 0 0 1-1.5-1.5V3.5Z" fill="#6e7781"/></g><text x="58" y="123" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e">Downloads</text>
+  <g transform="translate(38 138) scale(0.9)"><path d="M1.5 3.5A1.5 1.5 0 0 1 3 2h3.4c.4 0 .8.2 1.1.5l1 1H13a1.5 1.5 0 0 1 1.5 1.5v6.5A1.5 1.5 0 0 1 13 13H3a1.5 1.5 0 0 1-1.5-1.5V3.5Z" fill="#6e7781"/></g><text x="58" y="149" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e">Pictures</text>
+
+  <!-- Col 2 (active orange) -->
+  <rect x="154" y="56" width="112" height="22" rx="6" fill="#e84912"/>
+  <g transform="translate(162 60) scale(0.9)"><path d="M1.5 3.5A1.5 1.5 0 0 1 3 2h3.4c.4 0 .8.2 1.1.5l1 1H13a1.5 1.5 0 0 1 1.5 1.5v6.5A1.5 1.5 0 0 1 13 13H3a1.5 1.5 0 0 1-1.5-1.5V3.5Z" fill="#ffffff"/></g><text x="182" y="71" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#ffffff">atlas</text>
+  <g transform="translate(162 86) scale(0.9)"><path d="M1.5 3.5A1.5 1.5 0 0 1 3 2h3.4c.4 0 .8.2 1.1.5l1 1H13a1.5 1.5 0 0 1 1.5 1.5v6.5A1.5 1.5 0 0 1 13 13H3a1.5 1.5 0 0 1-1.5-1.5V3.5Z" fill="#6e7781"/></g><text x="182" y="97" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e">dotfiles</text>
+  <g transform="translate(162 112) scale(0.9)"><path d="M1.5 3.5A1.5 1.5 0 0 1 3 2h3.4c.4 0 .8.2 1.1.5l1 1H13a1.5 1.5 0 0 1 1.5 1.5v6.5A1.5 1.5 0 0 1 13 13H3a1.5 1.5 0 0 1-1.5-1.5V3.5Z" fill="#6e7781"/></g><text x="182" y="123" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e">scripts</text>
+  <g transform="translate(162 138) scale(0.9)"><path d="M1.5 3.5A1.5 1.5 0 0 1 3 2h3.4c.4 0 .8.2 1.1.5l1 1H13a1.5 1.5 0 0 1 1.5 1.5v6.5A1.5 1.5 0 0 1 13 13H3a1.5 1.5 0 0 1-1.5-1.5V3.5Z" fill="#6e7781"/></g><text x="182" y="149" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e">notes</text>
+
+  <!-- Col 3 -->
+  <g transform="translate(282 60) scale(0.9)"><path d="M1.5 3.5A1.5 1.5 0 0 1 3 2h3.4c.4 0 .8.2 1.1.5l1 1H13a1.5 1.5 0 0 1 1.5 1.5v6.5A1.5 1.5 0 0 1 13 13H3a1.5 1.5 0 0 1-1.5-1.5V3.5Z" fill="#6e7781"/></g><text x="302" y="71" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#32383f">crates</text>
+  <g transform="translate(282 86) scale(0.9)"><path d="M1.5 3.5A1.5 1.5 0 0 1 3 2h3.4c.4 0 .8.2 1.1.5l1 1H13a1.5 1.5 0 0 1 1.5 1.5v6.5A1.5 1.5 0 0 1 13 13H3a1.5 1.5 0 0 1-1.5-1.5V3.5Z" fill="#6e7781"/></g><text x="302" y="97" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#32383f">src</text>
+  <g transform="translate(282 110)"><path d="M3 1.5h5.5L12 5v8.5A1.5 1.5 0 0 1 10.5 15h-7A1.5 1.5 0 0 1 2 13.5v-11A1.5 1.5 0 0 1 3 1.5Z" fill="none" stroke="#59636e" stroke-width="1.3"/><path d="M8.5 1.5V5H12" fill="none" stroke="#59636e" stroke-width="1.3"/></g><text x="302" y="123" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" fill="#59636e">Cargo.toml</text>
+  <g transform="translate(282 136)"><path d="M3 1.5h5.5L12 5v8.5A1.5 1.5 0 0 1 10.5 15h-7A1.5 1.5 0 0 1 2 13.5v-11A1.5 1.5 0 0 1 3 1.5Z" fill="none" stroke="#59636e" stroke-width="1.3"/><path d="M8.5 1.5V5H12" fill="none" stroke="#59636e" stroke-width="1.3"/></g><text x="302" y="149" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" fill="#59636e">README.md</text>
+</svg>

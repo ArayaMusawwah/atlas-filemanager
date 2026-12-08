@@ -691,6 +691,30 @@ impl App {
                 let paths = self.selected_paths();
                 (!paths.is_empty()).then_some(Action::CompressToZip(paths))
             }
+            "files.extract-here" if !archive_focused => {
+                let paths = self.selected_paths();
+                (!paths.is_empty()
+                    && paths
+                        .iter()
+                        .all(|p| !p.is_dir() && atlas_core::fs::archive::is_archive_path(p)))
+                .then_some(Action::ExtractArchiveHere(paths))
+            }
+            "files.extract-to-folder" if !archive_focused => {
+                let paths = self.selected_paths();
+                (!paths.is_empty()
+                    && paths
+                        .iter()
+                        .all(|p| !p.is_dir() && atlas_core::fs::archive::is_archive_path(p)))
+                .then_some(Action::ExtractArchiveToSubfolder(paths))
+            }
+            "files.extract-to" if !archive_focused => {
+                let paths = self.selected_paths();
+                (!paths.is_empty()
+                    && paths
+                        .iter()
+                        .all(|p| !p.is_dir() && atlas_core::fs::archive::is_archive_path(p)))
+                .then_some(Action::ExtractArchiveToDialog(paths))
+            }
             "files.open-dirs-in-tabs" if !archive_focused => {
                 Some(Action::OpenSelectedDirsInNewTabs)
             }

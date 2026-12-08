@@ -48,7 +48,7 @@ fingerprint=${fingerprint^^}
 if $dry_run; then
   echo "Distribution: $id; manager: $manager; architecture: x86_64"
   echo "Repository: $repository_url"
-  echo "Verify the pinned GPG key, add the signed $manager repository, then install atlas."
+  echo "Verify the pinned GPG key, add the signed $manager repository, then install atlas-filemanager."
   echo 'Future updates use the same package manager. No system changes made.'
   exit 0
 fi
@@ -86,7 +86,7 @@ Signed-By: /etc/apt/keyrings/atlas.gpg
 EOF
     "${privileged[@]}" install -Dm644 "$scratch/atlas.sources" /etc/apt/sources.list.d/atlas.sources
     "${privileged[@]}" apt-get update
-    "${privileged[@]}" apt-get install -y atlas ;;
+    "${privileged[@]}" apt-get install -y atlas-filemanager ;;
   dnf|zypper)
     "${privileged[@]}" install -Dm644 "$scratch/trusted.asc" /etc/atlas/atlas-signing-key.asc
     cat > "$scratch/atlas.repo" <<EOF
@@ -94,17 +94,18 @@ EOF
 name=Atlas stable
 baseurl=$repository_url/rpm/x86_64
 enabled=1
+priority=50
 gpgcheck=1
 repo_gpgcheck=1
 gpgkey=file:///etc/atlas/atlas-signing-key.asc
 EOF
     if [[ $manager == dnf ]]; then
       "${privileged[@]}" install -Dm644 "$scratch/atlas.repo" /etc/yum.repos.d/atlas.repo
-      "${privileged[@]}" dnf install -y atlas
+      "${privileged[@]}" dnf install -y atlas-filemanager
     else
       "${privileged[@]}" install -Dm644 "$scratch/atlas.repo" /etc/zypp/repos.d/atlas.repo
       "${privileged[@]}" zypper --gpg-auto-import-keys refresh atlas
-      "${privileged[@]}" zypper --non-interactive install --from atlas atlas
+      "${privileged[@]}" zypper --non-interactive install --from atlas atlas-filemanager
     fi ;;
   pacman)
     command -v pacman-key >/dev/null || fail 'pacman-key is required.'
@@ -120,6 +121,6 @@ EOF
       printf '\nInclude = /etc/pacman.d/atlas.conf\n' | "${privileged[@]}" tee -a /etc/pacman.conf >/dev/null
     fi
     # Arch does not support partial upgrades.
-    "${privileged[@]}" pacman -Syu --needed atlas ;;
+    "${privileged[@]}" pacman -Syu --needed atlas-filemanager ;;
 esac
 echo 'Atlas installed. Future updates come through your native package manager.'

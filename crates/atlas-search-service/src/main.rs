@@ -1517,7 +1517,18 @@ mod windows_impl {
         }
     }
 
+    fn portable_data_directory() -> Option<PathBuf> {
+        let exe = std::env::current_exe().ok()?;
+        let exe_dir = exe.parent()?;
+        ["portable", "portable.txt", "atlas-portable"]
+            .iter()
+            .any(|marker| exe_dir.join(marker).is_file())
+            .then(|| exe_dir.join("data").join("search"))
+    }
     fn data_directory() -> PathBuf {
+        if let Some(portable) = portable_data_directory() {
+            return portable;
+        }
         std::env::var_os("ProgramData")
             .map(PathBuf::from)
             .unwrap_or_else(|| PathBuf::from(r"C:\ProgramData"))
@@ -1525,6 +1536,9 @@ mod windows_impl {
             .join("Search")
     }
     fn user_data_directory() -> PathBuf {
+        if let Some(portable) = portable_data_directory() {
+            return portable;
+        }
         dirs::data_local_dir()
             .unwrap_or_else(std::env::temp_dir)
             .join("Atlas")

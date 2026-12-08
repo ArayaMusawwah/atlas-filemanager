@@ -221,6 +221,29 @@ pub fn is_archive_path(path: &Path) -> bool {
     archive_format(path).is_some()
 }
 
+/// Derive a clean subfolder name for extracting `path`, stripping compound
+/// archive extensions (`.tar.gz`, `.tar.bz2`, `.tar.xz`, `.tar.zst`) before
+/// falling back to the single stem.
+pub fn archive_stem(path: &Path) -> String {
+    let fname = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let lower = fname.to_ascii_lowercase();
+    for double in [".tar.gz", ".tar.bz2", ".tar.xz", ".tar.zst"] {
+        if lower.ends_with(double) {
+            let trimmed = &fname[..fname.len() - double.len()];
+            if !trimmed.is_empty() {
+                return trimmed.to_string();
+            }
+        }
+    }
+    path.file_stem()
+        .map(|s| s.to_string_lossy().into_owned())
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| "extracted".to_string())
+}
+
 // ─── Factory ─────────────────────────────────────────────────────────────────
 
 /// Open the archive at `path` with an optional password, using the provider cache.
@@ -329,5 +352,22 @@ pub fn display_path(archive: &Path, inner: &Path) -> String {
         archive_name
     } else {
         format!("{archive_name} › {}", inner_str.replace(['/', '\\'], " › "))
+    }
+}
+
+#[cfg(test)]
+mod archive_stem_tests {
+    use super::archive_stem;
+    use std::path::Path;
+
+    #[test]
+    fn strips_compound_and_single_archive_extensions() {
+        assert_eq!(archive_stem(Path::new("/tmp/release.tar.gz")), "release");
+        assert_eq!(archive_stem(Path::new("/tmp/backup.TAR.XZ")), "backup");
+        assert_eq!(archive_stem(Path::new("/tmp/logs.tar.bz2")), "logs");
+        assert_eq!(archive_stem(Path::new("/tmp/photos.zip")), "photos");
+        assert_eq!(archive_stem(Path::new("/tmp/pack.7z")), "pack");
+        assert_eq!(archive_stem(Path::new("/tmp/data.rar")), "data");
+        assert_eq!(archive_stem(Path::new("/tmp/app.v1.2.tgz")), "app.v1.2");
     }
 }

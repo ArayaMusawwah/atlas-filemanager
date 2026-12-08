@@ -88,8 +88,14 @@ jobs:
         with:
           name: atlas-windows-installer-x86_64
           path: windows-installer
-      - name: Add the Windows installer to the release files
-        run: cp windows-installer/AtlasSetup-*.exe dist/
+      - uses: actions/download-artifact@v4
+        with:
+          name: atlas-windows-portable-x86_64
+          path: windows-portable
+      - name: Add the Windows installer and portable ZIP to the release files
+        run: |
+          cp windows-installer/AtlasSetup-*.exe dist/
+          cp windows-portable/Atlas-*-windows-x64-portable.zip dist/
       - name: Final checksums and release notes
         run: |
           python3 scripts/linux_release.py metadata --version "$ATLAS_VERSION"

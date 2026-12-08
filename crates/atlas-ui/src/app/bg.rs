@@ -171,7 +171,11 @@ impl App {
     /// No deadline means the maintenance task can sleep until input or a worker
     /// delivers something. Never keep an idle window on a periodic drain timer.
     pub(crate) fn maintenance_delay(&self) -> Option<Duration> {
-        if !self.rx.is_empty() || !self.icon_rx.is_empty() {
+        if !self.rx.is_empty()
+            || !self.icon_rx.is_empty()
+            || self.close_window_requested
+            || self.close_after_tab_transfer
+        {
             return Some(Duration::ZERO);
         }
         if self.palette_closing.is_some()
@@ -1208,6 +1212,13 @@ impl App {
                 BgResult::PathsDeleted(paths) => {
                     self.refresh_recycle_bin_feedback();
                     self.consume_completed_staged_paths(&paths);
+                    info.notify_all = true;
+                }
+                BgResult::ExtractArchivesTo { archives, dest } => {
+                    self.extract_archives(
+                        archives,
+                        crate::app::fs_sync::ArchiveExtractMode::Directory(dest),
+                    );
                     info.notify_all = true;
                 }
                 BgResult::OpComplete {

@@ -1101,6 +1101,248 @@ impl App {
             .await;
         });
     }
+    /// Extract whole archive file(s) (`zip`, `tar.*`, `7z`, `rar`) according to `mode`.
+    /// Runs on the blocking pool with tracked progress, cancellation, path
+    /// sanitization, zip-bomb limits, and non-destructive collision renaming.
+    pub(crate) fn extract_archives(
+        &mut self,
+        archives: Vec<PathBuf>,
+        mode: ArchiveExtractMode,
+    ) {
+        if archives.is_empty() {
+            return;
+        }
+        let mut affected = Vec::new();
+        match &mode {
+            ArchiveExtractMode::Here | ArchiveExtractMode::Subfolder => {
+                for archive in &archives {
+                    if let Some(parent) = archive.parent() {
+                        let parent_buf = parent.to_path_buf();
+                        for tab in self.affected_tabs_for_path(&parent_buf) {
+                            if !affected.contains(&tab) {
+                                affected.push(tab);
+                            }
+                        }
+                    }
+                }
+            }
+            ArchiveExtractMode::Directory(dest) => {
+                affected = self.affected_tabs_for_path(dest);
+            }
+        }
+        let (op_id, cancel) = self
+            .state
+            .ops
+            .start_op_labeled(archives.len(), rust_i18n::t!("fs_sync_extracting").to_string());
+        let tx = self.tx.clone();
+        self.rt.spawn(async move {
+            let _ = tokio::task::spawn_blocking(move || {
+                extract_archives_sync(&archives, &mode, op_id, &tx, &cancel, affected);
+            })
+            .await;
+        });
+    }
+
+    /// Open a native folder picker off the UI thread and extract `archives`
+    /// into the selected directory.
+    pub(crate) fn prompt_extract_archives_to(&mut self, archives: Vec<PathBuf>) {
+        if archives.is_empty() {
+            return;
+        }
+        let start_dir = archives
+            .first()
+            .and_then(|p| p.parent())
+            .map(std::path::Path::to_path_buf)
+            .or_else(|| {
+                self.state
+                    .active_tab_data()
+                    .and_then(|t| t.location.fs_dir())
+                    .map(std::path::Path::to_path_buf)
+            });
+        let tx = self.tx.clone();
+        self.rt.spawn(async move {
+            let mut dialog = rfd::AsyncFileDialog::new();
+            if let Some(dir) = start_dir {
+                dialog = dialog.set_directory(dir);
+            }
+            if let Some(handle) = dialog.pick_folder().await {
+                let _ = tx.send(BgResult::ExtractArchivesTo {
+                    archives,
+                    dest: handle.path().to_path_buf(),
+                });
+                crate::ui_wake::wake();
+            }
+        });
+    }
+}
+
+/// Destination mode for whole-archive extraction from the context menu or palette.
+#[derive(Debug, Clone)]
+pub(crate) enum ArchiveExtractMode {
+    /// Extract each archive's contents directly into the archive's parent folder.
+    Here,
+    /// Extract each archive into a new folder named after the archive stem.
+    Subfolder,
+    /// Extract all selected archives into an explicit destination directory.
+    Directory(PathBuf),
+}
+
+fn extract_archives_sync(
+    archives: &[PathBuf],
+    mode: &ArchiveExtractMode,
+    op_id: u64,
+    tx: &flume::Sender<BgResult>,
+    cancel: &std::sync::Arc<std::sync::atomic::AtomicBool>,
+    affected_tabs: Vec<TileId>,
+) {
+    use atlas_core::fs::archive::bomb_guard::BombGuard;
+    use atlas_core::fs::archive::sanitize::sanitize_inner_path;
+
+    let mut errors: Vec<String> = Vec::new();
+    let mut bytes_done = 0u64;
+    let mut plan = Vec::with_capacity(archives.len());
+    let mut total_entries = 0u64;
+
+    for archive_path in archives {
+        let Some(provider) = atlas_core::fs::archive::open(archive_path) else {
+            errors.push(
+                rust_i18n::t!(
+                    "fs_sync_open_err",
+                    path = archive_path
+                        .file_name()
+                        .unwrap_or_default()
+                        .to_string_lossy()
+                )
+                .to_string(),
+            );
+            continue;
+        };
+        let roots = match provider.list(std::path::Path::new("")) {
+            Ok(entries) => entries,
+            Err(e) => {
+                errors.push(
+                    rust_i18n::t!(
+                        "fs_sync_read_err",
+                        path = archive_path
+                            .file_name()
+                            .unwrap_or_default()
+                            .to_string_lossy(),
+                        e = e
+                    )
+                    .to_string(),
+                );
+                continue;
+            }
+        };
+        let dest_root = match mode {
+            ArchiveExtractMode::Here => match archive_path.parent() {
+                Some(parent) => parent.to_path_buf(),
+                None => continue,
+            },
+            ArchiveExtractMode::Subfolder => match archive_path.parent() {
+                Some(parent) => {
+                    let stem = atlas_core::fs::archive::archive_stem(archive_path);
+                    let target = atlas_core::fs::transfer::unique_target(
+                        parent,
+                        std::ffi::OsStr::new(&stem),
+                    );
+                    #[allow(clippy::disallowed_methods)]
+                    if let Err(e) = std::fs::create_dir_all(&target) {
+                        errors.push(
+                            rust_i18n::t!(
+                                "fs_sync_create_err",
+                                path = target.file_name().unwrap_or_default().to_string_lossy(),
+                                e = e
+                            )
+                            .to_string(),
+                        );
+                        continue;
+                    }
+                    target
+                }
+                None => continue,
+            },
+            ArchiveExtractMode::Directory(dest) => {
+                #[allow(clippy::disallowed_methods)]
+                if let Err(e) = std::fs::create_dir_all(dest) {
+                    errors.push(
+                        rust_i18n::t!(
+                            "fs_sync_create_err",
+                            path = dest.file_name().unwrap_or_default().to_string_lossy(),
+                            e = e
+                        )
+                        .to_string(),
+                    );
+                    continue;
+                }
+                dest.clone()
+            }
+        };
+        total_entries += roots.len() as u64;
+        plan.push((provider, roots, dest_root));
+    }
+
+    let total = total_entries.max(1);
+    let mut done = 0u64;
+    'outer: for (provider, roots, dest_root) in plan {
+        let mut guard = BombGuard::default();
+        for entry in roots {
+            if cancel.load(std::sync::atomic::Ordering::Relaxed) {
+                errors.push(
+                    rust_i18n::t!("fs_sync_extract_cancelled", done = done, total = total)
+                        .to_string(),
+                );
+                break 'outer;
+            }
+            let Some(clean_name) = sanitize_inner_path(std::path::Path::new(&entry.name))
+                .and_then(|p| p.file_name().map(|n| n.to_os_string()))
+            else {
+                errors.push(format!(
+                    "Unsafe archive path skipped during extraction: '{}'",
+                    entry.name
+                ));
+                done += 1;
+                continue;
+            };
+            let _ = tx.send(BgResult::OpProgress {
+                id: op_id,
+                done,
+                total,
+                bytes_done,
+                bytes_total: 0,
+                current_file: PathBuf::from(&clean_name),
+            });
+            let out_base = atlas_core::fs::transfer::unique_target(&dest_root, &clean_name);
+            let written = extract_entry_recursive_guarded(
+                provider.as_ref(),
+                &entry.path(),
+                &out_base,
+                cancel,
+                &mut guard,
+                0,
+                &mut errors,
+            );
+            bytes_done += written;
+            done += 1;
+        }
+    }
+
+    let result = if errors.is_empty() {
+        Ok(())
+    } else {
+        Err(errors
+            .into_iter()
+            .map(|msg| atlas_model::ops::OpError {
+                path: std::path::PathBuf::new(),
+                kind: atlas_model::ops::OpErrorKind::Msg(msg),
+            })
+            .collect())
+    };
+    let _ = tx.send(BgResult::OpComplete {
+        id: op_id,
+        result,
+        affected_tabs,
+    });
 }
 
 /// Recursively extract `inner` from `provider` into `dest_path`.
@@ -1113,11 +1355,27 @@ pub(crate) fn extract_entry_recursive(
     cancel: &std::sync::Arc<std::sync::atomic::AtomicBool>,
     errors: &mut Vec<String>,
 ) -> u64 {
-    use atlas_core::fs::archive::bomb_guard::BombGuard;
+    let mut guard = atlas_core::fs::archive::bomb_guard::BombGuard::default();
+    extract_entry_recursive_guarded(provider, inner, dest_path, cancel, &mut guard, 0, errors)
+}
+
+fn extract_entry_recursive_guarded(
+    provider: &dyn atlas_core::fs::archive::ArchiveProvider,
+    inner: &std::path::Path,
+    dest_path: &std::path::Path,
+    cancel: &std::sync::Arc<std::sync::atomic::AtomicBool>,
+    guard: &mut atlas_core::fs::archive::bomb_guard::BombGuard,
+    depth: u32,
+    errors: &mut Vec<String>,
+) -> u64 {
     use atlas_core::fs::archive::sanitize::sanitize_inner_path;
     use std::io::Read as _;
 
     if cancel.load(std::sync::atomic::Ordering::Relaxed) {
+        return 0;
+    }
+    if let Err(err) = guard.check_entry(0, depth) {
+        errors.push(err.to_string());
         return 0;
     }
 
@@ -1138,15 +1396,22 @@ pub(crate) fn extract_entry_recursive(
                     Some(name) => name,
                     None => {
                         errors.push(format!(
-                            "Ruta de archivo no segura descartada en extracción: '{}'",
+                            "Unsafe archive path skipped during extraction: '{}'",
                             child.name
                         ));
                         continue;
                     }
                 };
                 let child_dest = dest_path.join(&child_name);
-                total +=
-                    extract_entry_recursive(provider, &child.path(), &child_dest, cancel, errors);
+                total += extract_entry_recursive_guarded(
+                    provider,
+                    &child.path(),
+                    &child_dest,
+                    cancel,
+                    guard,
+                    depth.saturating_add(1),
+                    errors,
+                );
             }
             total
         }
@@ -1179,7 +1444,6 @@ pub(crate) fn extract_entry_recursive(
                     return 0;
                 }
             };
-            let mut guard = BombGuard::default();
             let mut buf = [0u8; 65536];
             let mut total = 0u64;
             loop {
@@ -1236,5 +1500,97 @@ pub(crate) fn extract_entry_recursive(
             }
             total
         }
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::disallowed_methods)]
+mod archive_extract_tests {
+    use super::*;
+
+    #[test]
+    fn extract_archives_supports_here_subfolder_and_explicit_directory() {
+        let root = std::env::temp_dir().join(format!(
+            "atlas-archive-extract-test-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&root);
+        let src = root.join("src");
+        let work = root.join("work");
+        std::fs::create_dir_all(src.join("nested")).unwrap();
+        std::fs::create_dir_all(&work).unwrap();
+        std::fs::write(src.join("hello.txt"), b"hello world").unwrap();
+        std::fs::write(src.join("nested/data.txt"), b"nested payload").unwrap();
+
+        let zip_path = work.join("bundle.zip");
+        let (tx, rx) = flume::unbounded();
+        let cancel = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        rt.block_on(atlas_core::fs::compress::compress_to_zip(
+            vec![src.join("hello.txt"), src.join("nested")],
+            zip_path.clone(),
+            0,
+            tx.clone(),
+            cancel.clone(),
+            Vec::new(),
+        ));
+        assert!(zip_path.is_file());
+
+        // 1. Extract to "<archive>/"
+        extract_archives_sync(
+            std::slice::from_ref(&zip_path),
+            &ArchiveExtractMode::Subfolder,
+            1,
+            &tx,
+            &cancel,
+            Vec::new(),
+        );
+        assert_eq!(
+            std::fs::read_to_string(work.join("bundle/hello.txt")).unwrap(),
+            "hello world"
+        );
+        assert_eq!(
+            std::fs::read_to_string(work.join("bundle/nested/data.txt")).unwrap(),
+            "nested payload"
+        );
+
+        // 2. Extract Here
+        extract_archives_sync(
+            std::slice::from_ref(&zip_path),
+            &ArchiveExtractMode::Here,
+            2,
+            &tx,
+            &cancel,
+            Vec::new(),
+        );
+        assert_eq!(
+            std::fs::read_to_string(work.join("hello.txt")).unwrap(),
+            "hello world"
+        );
+
+        // 3. Extract to explicit directory
+        let custom = work.join("custom_out");
+        extract_archives_sync(
+            std::slice::from_ref(&zip_path),
+            &ArchiveExtractMode::Directory(custom.clone()),
+            3,
+            &tx,
+            &cancel,
+            Vec::new(),
+        );
+        assert_eq!(
+            std::fs::read_to_string(custom.join("nested/data.txt")).unwrap(),
+            "nested payload"
+        );
+
+        let completed = rx
+            .try_iter()
+            .filter(|ev| matches!(ev, BgResult::OpComplete { result: Ok(()), .. }))
+            .count();
+        assert_eq!(completed, 4);
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

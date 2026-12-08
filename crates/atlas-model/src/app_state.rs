@@ -26,6 +26,11 @@ pub enum BgResult {
         op_id: u64,
         labels: Vec<String>,
     },
+    /// Folder picked asynchronously for "Extract to..." on archive files.
+    ExtractArchivesTo {
+        archives: Vec<PathBuf>,
+        dest: PathBuf,
+    },
     /// Payload stays in the isolated conversion session; this wakes the UI drain.
     ConversionWake,
     /// Private-folder payload stays in the session-only UI channel.

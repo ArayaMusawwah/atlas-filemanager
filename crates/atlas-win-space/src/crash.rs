@@ -61,8 +61,11 @@ pub fn install_for(version: &str) -> io::Result<()> {
     install_at(crash_directory()?, version)
 }
 
-/// `%LOCALAPPDATA%\Atlas\Crashes`.
+/// `%LOCALAPPDATA%\Atlas\Crashes`, or `<exe_dir>\data\crashes` in portable mode.
 pub fn crash_directory() -> io::Result<PathBuf> {
+    if let Some(portable) = crate::portable_data_dir() {
+        return Ok(portable.join("crashes"));
+    }
     Ok(std::env::var_os("LOCALAPPDATA")
         .map(PathBuf::from)
         .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "LOCALAPPDATA"))?

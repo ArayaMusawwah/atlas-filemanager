@@ -291,10 +291,10 @@ pub async fn list_dir_with_preview(
                 } else {
                     u32::MAX
                 };
-                let kind = if symlink {
-                    FileKind::Symlink
-                } else if is_dir {
+                let kind = if is_dir {
                     FileKind::Dir
+                } else if symlink {
+                    FileKind::Symlink
                 } else {
                     FileKind::File
                 };
@@ -370,7 +370,13 @@ fn list_dir_portable(
         }
         let Ok(ft) = de.file_type() else { continue };
         let is_symlink = ft.is_symlink();
-        let kind = if ft.is_dir() {
+        let target_meta = if is_symlink {
+            std::fs::metadata(&path).ok()
+        } else {
+            None
+        };
+        let is_dir = ft.is_dir() || target_meta.as_ref().is_some_and(std::fs::Metadata::is_dir);
+        let kind = if is_dir {
             FileKind::Dir
         } else if is_symlink {
             FileKind::Symlink
@@ -378,10 +384,18 @@ fn list_dir_portable(
             FileKind::File
         };
         let meta = de.metadata().ok();
-        let size = ft
-            .is_file()
-            .then(|| meta.as_ref().map(|m| m.len()))
-            .flatten();
+        let size = if is_dir {
+            None
+        } else if is_symlink {
+            target_meta
+                .as_ref()
+                .filter(|m| m.is_file())
+                .map(std::fs::Metadata::len)
+        } else {
+            ft.is_file()
+                .then(|| meta.as_ref().map(std::fs::Metadata::len))
+                .flatten()
+        };
         let modified = meta.as_ref().and_then(|m| m.modified().ok());
         let name = path.file_name().map_or_else(
             || path.to_string_lossy().to_string(),
@@ -460,18 +474,24 @@ pub async fn entries_for_paths(
 }
 
 /// Stat a single path and build its [`FileEntry`]. Returns `None` if it can't be read.
-/// Mirrors the per-entry logic of [`list_dir`]: metadata is read without following
-/// symlinks, so a symlink is classified as `Symlink` even when it points at a dir.
+/// Mirrors the per-entry logic of [`list_dir`]: symlinks targeting directories are
+/// classified as `Dir` with `is_symlink() == true` so they sort and open as folders.
 pub async fn entry_for_path(path: &Path) -> Option<FileEntry> {
     let meta = tokio::fs::symlink_metadata(path).await.ok()?;
     let is_symlink = meta.file_type().is_symlink();
+    let target_meta = if is_symlink {
+        tokio::fs::metadata(path).await.ok()
+    } else {
+        None
+    };
 
     let name = path.file_name().map_or_else(
         || path.to_string_lossy().to_string(),
         |n| n.to_string_lossy().to_string(),
     );
 
-    let kind = if meta.is_dir() {
+    let is_dir = meta.is_dir() || target_meta.as_ref().is_some_and(std::fs::Metadata::is_dir);
+    let kind = if is_dir {
         FileKind::Dir
     } else if is_symlink {
         FileKind::Symlink
@@ -479,7 +499,16 @@ pub async fn entry_for_path(path: &Path) -> Option<FileEntry> {
         FileKind::File
     };
 
-    let size = meta.is_file().then_some(meta.len());
+    let size = if is_dir {
+        None
+    } else if is_symlink {
+        target_meta
+            .as_ref()
+            .filter(|m| m.is_file())
+            .map(std::fs::Metadata::len)
+    } else {
+        meta.is_file().then_some(meta.len())
+    };
     let modified = meta.modified().ok();
 
     // Watcher deltas must never invoke shell extensions or hydrate placeholders.
@@ -901,5 +930,59 @@ mod tests {
         assert_eq!(entries.len(), 300);
         let preview_len = rx.recv().unwrap();
         assert_eq!(preview_len, 256);
+    }
+
+    #[test]
+    fn directory_symlink_entry_is_dir_and_keeps_symlink_flag() {
+        let dir_link = FileEntry::from(atlas_model::file_entry::FileEntryData {
+            name: "linked_dir".into(),
+            path: PathBuf::from("linked_dir"),
+            kind: FileKind::Dir,
+            size: None,
+            modified: None,
+            _is_hidden: false,
+            _is_symlink: true,
+            archive_root: None,
+            recycle_info: None,
+        });
+        assert_eq!(dir_link.kind(), FileKind::Dir);
+        assert!(dir_link.is_symlink());
+
+        let mut entries = vec![entry("alpha.txt", FileKind::File), dir_link];
+        sort_entries(&mut entries, &SortColumn::Name, &SortDir::Asc, true);
+        assert_eq!(entries[0].name.as_str(), "linked_dir");
+        assert_eq!(entries[1].name.as_str(), "alpha.txt");
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn unix_directory_symlink_lists_and_sorts_as_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        let target = dir.path().join("real_folder");
+        std::fs::create_dir(&target).unwrap();
+        std::fs::File::create(dir.path().join("aaa_file.txt")).unwrap();
+        let link = dir.path().join("zzz_link");
+        std::os::unix::fs::symlink(&target, &link).unwrap();
+
+        let entries = list_dir_with_preview(
+            dir.path(),
+            true,
+            SortColumn::Name,
+            SortDir::Asc,
+            true,
+            |_| {},
+        )
+        .await
+        .unwrap();
+
+        let names: Vec<&str> = entries.iter().map(|e| e.name.as_str()).collect();
+        assert_eq!(names, ["real_folder", "zzz_link", "aaa_file.txt"]);
+        let link_entry = entries.iter().find(|e| e.name == "zzz_link").unwrap();
+        assert_eq!(link_entry.kind(), FileKind::Dir);
+        assert!(link_entry.is_symlink());
+
+        let single = entry_for_path(&link).await.unwrap();
+        assert_eq!(single.kind(), FileKind::Dir);
+        assert!(single.is_symlink());
     }
 }

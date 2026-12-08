@@ -574,6 +574,8 @@ impl Element for DetailsBodyElement {
                         flashing: b.flashing,
                         odd: b.odd,
                         dimmed: b.dimmed,
+                        is_hidden: entry.is_hidden(),
+                        is_symlink: entry.is_symlink(),
                         text,
                         icon_tex: b.icon_tex.clone(),
                         fallback_icon_path: b.fallback_icon_path,
@@ -835,7 +837,18 @@ impl Element for DetailsBodyElement {
                             ));
                         }
 
-                        // 2. Icons
+                        // 2. Icons, name, and metadata (subtle dimming for hidden entries
+                        // without washing out the selection highlight pill behind them).
+                        window.with_element_opacity(
+                            crate::ui::views::rename::item_content_opacity(false, row.is_hidden),
+                            |window| {
+                        let icon_bounds = Bounds {
+                            origin: point(
+                                origin_x + px(row_pad_x),
+                                y + px((row_h - row_icon_size) * 0.5),
+                            ),
+                            size: size(px(row_icon_size), px(row_icon_size)),
+                        };
                         if sel && prepaint.show_checkboxes {
                             let icon_center_x =
                                 f32::from(origin_x) + row_pad_x + row_icon_size * 0.5;
@@ -847,42 +860,35 @@ impl Element for DetailsBodyElement {
                                 15.0 * zoom_scale,
                                 row.selected_at,
                             );
-                        } else if let Some(tex) = &row.icon_tex {
-                            let _ = window.paint_image(
-                                Bounds {
-                                    origin: point(
-                                        origin_x + px(row_pad_x),
-                                        y + px((row_h - row_icon_size) * 0.5),
-                                    ),
-                                    size: size(px(row_icon_size), px(row_icon_size)),
-                                },
-                                Bounds {
-                                    origin: point(
-                                        origin_x + px(row_pad_x),
-                                        y + px((row_h - row_icon_size) * 0.5),
-                                    ),
-                                    size: size(px(row_icon_size), px(row_icon_size)),
-                                },
-                                Corners::default(),
-                                tex.clone(),
-                                0,
-                                false,
-                            );
-                        } else if let Some(path) = row.fallback_icon_path {
-                            let _ = window.paint_svg(
-                                Bounds {
-                                    origin: point(
-                                        origin_x + px(row_pad_x),
-                                        y + px((row_h - row_icon_size) * 0.5),
-                                    ),
-                                    size: size(px(row_icon_size), px(row_icon_size)),
-                                },
-                                SharedString::from(path),
-                                None,
-                                Default::default(),
-                                muted,
-                                cx,
-                            );
+                        } else {
+                            if let Some(tex) = &row.icon_tex {
+                                let _ = window.paint_image(
+                                    icon_bounds,
+                                    icon_bounds,
+                                    Corners::default(),
+                                    tex.clone(),
+                                    0,
+                                    false,
+                                );
+                            } else if let Some(path) = row.fallback_icon_path {
+                                let _ = window.paint_svg(
+                                    icon_bounds,
+                                    SharedString::from(path),
+                                    None,
+                                    Default::default(),
+                                    muted,
+                                    cx,
+                                );
+                            }
+                            if row.is_symlink {
+                                crate::ui::views::rename::paint_symlink_badge(
+                                    window,
+                                    cx,
+                                    icon_bounds,
+                                    if sel { accent } else { floating_bg },
+                                    if sel { accent_fg } else { fg },
+                                );
+                            }
                         }
 
                         // 3. Name text
@@ -1021,6 +1027,7 @@ impl Element for DetailsBodyElement {
                                 }
                             }
                         }
+                        });
                     });
                 });
             }

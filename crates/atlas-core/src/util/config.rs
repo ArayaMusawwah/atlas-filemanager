@@ -16,6 +16,29 @@ use std::io::Write;
 use std::path::PathBuf;
 
 const APP_NAME: &str = "atlas";
+const PORTABLE_MARKERS: &[&str] = &["portable", "portable.txt", "atlas-portable"];
+
+/// Resolve the portable data root (`<exe_dir>/data`) when a portable marker
+/// file exists next to `exe_dir`.
+pub fn portable_root_in(exe_dir: &std::path::Path) -> Option<PathBuf> {
+    PORTABLE_MARKERS
+        .iter()
+        .any(|marker| exe_dir.join(marker).is_file())
+        .then(|| exe_dir.join("data"))
+}
+
+/// Returns `Some(<exe_dir>/data)` when Atlas is running in portable mode
+/// (a `portable`, `portable.txt`, or `atlas-portable` file sits alongside the executable).
+pub fn portable_root() -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    let exe_dir = exe.parent()?;
+    portable_root_in(exe_dir)
+}
+
+/// Whether the current process is running in self-contained portable mode.
+pub fn is_portable() -> bool {
+    portable_root().is_some()
+}
 
 pub fn config_dir() -> PathBuf {
     // A separate profile directory makes diagnostic/UI-lab runs reproducible
@@ -23,10 +46,19 @@ pub fn config_dir() -> PathBuf {
     if let Some(path) = std::env::var_os("ATLAS_CONFIG_DIR").filter(|path| !path.is_empty()) {
         return PathBuf::from(path);
     }
+    if let Some(root) = portable_root() {
+        return root.join("config");
+    }
     dirs::config_dir().map_or_else(|| PathBuf::from("."), |p| p.join(APP_NAME))
 }
 
 pub fn data_dir() -> PathBuf {
+    if let Some(path) = std::env::var_os("ATLAS_DATA_DIR").filter(|path| !path.is_empty()) {
+        return PathBuf::from(path);
+    }
+    if let Some(root) = portable_root() {
+        return root.join("local");
+    }
     dirs::data_dir()
         .unwrap_or_else(|| PathBuf::from("."))
         .join("atlas")
@@ -378,5 +410,24 @@ mod tests {
         assert!(write_atomic(&path, b"new").is_err());
         assert_eq!(std::fs::read(path.join("sentinel")).unwrap(), b"preserved");
         assert_eq!(std::fs::read_dir(directory.path()).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn portable_marker_routes_data_inside_app_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(super::portable_root_in(dir.path()), None);
+
+        std::fs::write(dir.path().join("portable"), b"").unwrap();
+        assert_eq!(
+            super::portable_root_in(dir.path()),
+            Some(dir.path().join("data"))
+        );
+
+        let dir_txt = tempfile::tempdir().unwrap();
+        std::fs::write(dir_txt.path().join("portable.txt"), b"portable").unwrap();
+        assert_eq!(
+            super::portable_root_in(dir_txt.path()),
+            Some(dir_txt.path().join("data"))
+        );
     }
 }

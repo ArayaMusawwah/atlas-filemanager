@@ -1,5 +1,5 @@
 # Paths and version are supplied by scripts/linux_release.py.
-name: atlas
+name: atlas-filemanager
 arch: amd64
 platform: linux
 version: ${ATLAS_VERSION}
@@ -43,6 +43,10 @@ contents:
     dst: /usr/share/doc/atlas/SOURCE-CODE.txt
 overrides:
   deb:
+    replaces:
+      - "atlas (<< 1.0)"
+    breaks:
+      - "atlas (<< 1.0)"
     depends:
       - libc6 (>= 2.35)
       - libgcc-s1
@@ -59,6 +63,8 @@ overrides:
     recommends:
       - fuse3
   rpm:
+    replaces:
+      - "atlas < 1.0"
     depends:
       - libc.so.6(GLIBC_2.35)(64bit)
       - libgcc_s.so.1()(64bit)
@@ -74,6 +80,10 @@ overrides:
     recommends:
       - fuse3
   archlinux:
+    replaces:
+      - "atlas<1.0"
+    conflicts:
+      - "atlas<1.0"
     depends:
       - glibc
       - gcc-libs

@@ -847,7 +847,14 @@ impl Element for TreeDgElement {
                             );
                         }
 
-                        // 4. File / folder icon
+                        // 4-7. Icon, filename, and metadata (subtle dimming for hidden entries
+                        // without dimming the selection pill or tree indent guides).
+                        window.with_element_opacity(
+                            crate::ui::views::rename::item_content_opacity(
+                                false,
+                                row.entry.is_hidden(),
+                            ),
+                            |window| {
                         let icon_slot = row.layout.icon_slot;
                         let icon_sz = ICON_SZ * zoom;
                         let icon_b = icon_slot.to_bounds(origin);
@@ -869,36 +876,55 @@ impl Element for TreeDgElement {
                                 selection_checkbox::ROW_SIZE * zoom,
                                 row.selected_at,
                             );
-                        } else if let Some(tex) = &row.icon_tex {
-                            let _ = window.paint_image(
-                                icon_bounds,
-                                icon_bounds,
-                                Corners::all(px(0.0)),
-                                tex.clone(),
-                                0,
-                                false,
-                            );
                         } else {
-                            let icon_kind = if row.entry.kind() == FileKind::Dir {
-                                AtlasIcon::Folder
+                            if let Some(tex) = &row.icon_tex {
+                                let _ = window.paint_image(
+                                    icon_bounds,
+                                    icon_bounds,
+                                    Corners::all(px(0.0)),
+                                    tex.clone(),
+                                    0,
+                                    false,
+                                );
                             } else {
-                                AtlasIcon::File
-                            };
-                            let icon_color = if row.selected && !row.editing {
-                                colors.accent_fg
-                            } else {
-                                colors.accent
-                            };
-                            paint_theme_icon(
-                                window,
-                                cx,
-                                origin,
-                                icon_slot,
-                                icon_kind,
-                                windows_theme,
-                                icon_sz,
-                                icon_color,
-                            );
+                                let icon_kind = if row.entry.kind() == FileKind::Dir {
+                                    AtlasIcon::Folder
+                                } else {
+                                    AtlasIcon::File
+                                };
+                                let icon_color = if row.selected && !row.editing {
+                                    colors.accent_fg
+                                } else {
+                                    colors.accent
+                                };
+                                paint_theme_icon(
+                                    window,
+                                    cx,
+                                    origin,
+                                    icon_slot,
+                                    icon_kind,
+                                    windows_theme,
+                                    icon_sz,
+                                    icon_color,
+                                );
+                            }
+                            if row.entry.is_symlink() {
+                                crate::ui::views::rename::paint_symlink_badge(
+                                    window,
+                                    cx,
+                                    icon_bounds,
+                                    if row.selected && !row.editing {
+                                        colors.accent
+                                    } else {
+                                        cx.theme().background
+                                    },
+                                    if row.selected && !row.editing {
+                                        colors.accent_fg
+                                    } else {
+                                        colors.fg
+                                    },
+                                );
+                            }
                         }
 
                         // 5. Filename (Principle 4: Per-cell GPU hardware clipping layer)
@@ -965,6 +991,7 @@ impl Element for TreeDgElement {
                                 });
                             }
                         }
+                        });
                     },
                 );
             });

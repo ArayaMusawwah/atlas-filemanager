@@ -3,7 +3,8 @@ use atlas_model::clamp::ClampLenient;
 use atlas_model::pane::TabId;
 use gpui::prelude::*;
 use gpui::{div, px, AnyElement, Entity, Hsla, MouseButton, Pixels, SharedString, TextRun, Window};
-use gpui_component::{input::InputState, ActiveTheme, Colorize};
+use gpui::ColorExt as _;
+use gpui_component::{input::InputState, ActiveTheme};
 use std::path::Path;
 
 pub(super) fn active_input(
@@ -37,6 +38,64 @@ pub(super) fn active_input_for_path(
 }
 
 pub(super) const DIM_OPACITY: f32 = 0.45;
+/// Subtle dimming for hidden files and folders (matches Nautilus / Explorer / Finder).
+pub(super) const HIDDEN_OPACITY: f32 = 0.58;
+
+/// Combine content-level dimming (inactive entries during rename, hidden files)
+/// without dimming the row's selection highlight pill behind it.
+pub(super) fn item_content_opacity(dimmed: bool, hidden: bool) -> Option<f32> {
+    let mut opacity = 1.0_f32;
+    if dimmed {
+        opacity *= DIM_OPACITY;
+    }
+    if hidden {
+        opacity *= HIDDEN_OPACITY;
+    }
+    (opacity < 1.0).then_some(opacity)
+}
+
+/// Paint a compact corner arrow badge over an entry's icon to denote a symbolic link.
+pub(super) fn paint_symlink_badge(
+    window: &mut gpui::Window,
+    cx: &gpui::App,
+    icon_bounds: gpui::Bounds<gpui::Pixels>,
+    bg: gpui::Hsla,
+    fg: gpui::Hsla,
+) {
+    let icon_min = f32::from(icon_bounds.size.width).min(f32::from(icon_bounds.size.height));
+    let badge = (icon_min * 0.44).clamp(8.0, 16.0);
+    let badge_bounds = gpui::Bounds {
+        origin: gpui::point(
+            icon_bounds.origin.x + icon_bounds.size.width - gpui::px(badge),
+            icon_bounds.origin.y + icon_bounds.size.height - gpui::px(badge),
+        ),
+        size: gpui::size(gpui::px(badge), gpui::px(badge)),
+    };
+    let radius = (badge * 0.28).max(2.0);
+    window.paint_quad(
+        gpui::fill(badge_bounds, bg.opacity(0.92))
+            .corner_radii(gpui::Corners::all(gpui::px(radius))),
+    );
+    let pad = (badge * 0.16).max(1.0);
+    let arrow_bounds = gpui::Bounds {
+        origin: gpui::point(
+            badge_bounds.origin.x + gpui::px(pad),
+            badge_bounds.origin.y + gpui::px(pad),
+        ),
+        size: gpui::size(
+            gpui::px((badge - pad * 2.0).max(4.0)),
+            gpui::px((badge - pad * 2.0).max(4.0)),
+        ),
+    };
+    let _ = window.paint_svg(
+        arrow_bounds,
+        gpui::SharedString::from(crate::ui::icons::AtlasIcon::ArrowUpRight.path()),
+        None,
+        Default::default(),
+        fg,
+        cx,
+    );
+}
 
 pub(super) fn cut_path_opacity(app: &gpui::WeakEntity<App>, path: &Path, cx: &gpui::App) -> f32 {
     if app

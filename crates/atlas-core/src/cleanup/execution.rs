@@ -19,6 +19,9 @@ fn history_dir() -> io::Result<PathBuf> {
     if let Some(path) = std::env::var_os("ATLAS_CONFIG_DIR").filter(|p| !p.is_empty()) {
         return Ok(PathBuf::from(path).join("cleanup"));
     }
+    if let Some(root) = crate::util::config::portable_root() {
+        return Ok(root.join("cleanup"));
+    }
     dirs::data_local_dir()
         .map(|p| p.join("Atlas/cleanup"))
         .ok_or_else(|| io::Error::other("cleanup_unavailable"))

@@ -44,6 +44,7 @@ pub struct App {
     pub(crate) startup_started: Instant,
     pub(crate) startup_first_render_logged: bool,
     pub(crate) close_after_tab_transfer: bool,
+    pub(crate) close_window_requested: bool,
     /// gpui runs on Wayland (see `clipboard_through_gpui`).
     #[cfg(target_os = "linux")]
     pub(crate) is_wayland: bool,

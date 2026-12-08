@@ -123,6 +123,12 @@ pub enum Action {
     /// Compress `paths` into a new zip next to the first item (auto-named,
     /// uniqued against collisions).
     CompressToZip(Vec<PathBuf>),
+    /// Extract archive file(s) into their current directory.
+    ExtractArchiveHere(Vec<PathBuf>),
+    /// Extract each archive into a new folder named after the archive.
+    ExtractArchiveToSubfolder(Vec<PathBuf>),
+    /// Prompt for a destination folder and extract archive file(s) there.
+    ExtractArchiveToDialog(Vec<PathBuf>),
     // ── Recycle Bin ──
     /// Restore the focused pane's selected recycled items to their original paths.
     RestoreSelectedFromRecycleBin,

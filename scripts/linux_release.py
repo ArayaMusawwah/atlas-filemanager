@@ -206,9 +206,9 @@ def packages(version, repo, binary, output, tool_dir, data_dir):
     config = re.sub(r"^(\s*- src: )(.+)$", lambda match: match[1] + json.dumps(match[2]), config, flags=re.M)
     resolved_config = data_dir / "nfpm.yaml"
     resolved_config.write_text(config)
-    for kind, filename in [("deb", f"atlas_{version}_amd64.deb"),
-                            ("rpm", f"atlas-{version}.x86_64.rpm"),
-                            ("archlinux", f"atlas-{version}-x86_64.pkg.tar.zst")]:
+    for kind, filename in [("deb", f"atlas-filemanager_{version}_amd64.deb"),
+                            ("rpm", f"atlas-filemanager-{version}.x86_64.rpm"),
+                            ("archlinux", f"atlas-filemanager-{version}-x86_64.pkg.tar.zst")]:
         run(tool_dir / "nfpm", "package", "--config", resolved_config,
             "--packager", kind, "--target", output / filename, env=env, cwd=ROOT)
     name = f"atlas-{version}-linux-x86_64"
@@ -254,7 +254,7 @@ def packages(version, repo, binary, output, tool_dir, data_dir):
                      f"{info['release_url'].replace('/tag/', '/download/')}/{tarball.name}")
     # This recipe only unpacks a pinned, checksummed upstream artifact.
     recipe = f'''# Maintained upstream; generated for Atlas {version}.
-pkgname=atlas-bin
+pkgname=atlas-filemanager-bin
 pkgver={pkgver}
 pkgrel=1
 pkgdesc='Modern file manager built with Rust and GPUI'
@@ -262,8 +262,8 @@ arch=('x86_64')
 url='https://atlasnative.com'
 license=('AGPL-3.0-or-later')
 depends=({' '.join(repr(d) for d in dependencies)})
-provides=('atlas')
-conflicts=('atlas')
+provides=('atlas-filemanager')
+conflicts=('atlas-filemanager' 'atlas<1.0')
 options=('!strip')
 source=('{recipe_source}')
 sha256sums=('{sha256(tarball)}')
@@ -276,12 +276,12 @@ package() {{
 }}
 '''
     (aur / "PKGBUILD").write_text(recipe)
-    srcinfo = ["pkgbase = atlas-bin", f"\tpkgdesc = Modern file manager built with Rust and GPUI", f"\tpkgver = {pkgver}", "\tpkgrel = 1", "\turl = https://atlasnative.com", "\tarch = x86_64", "\tlicense = AGPL-3.0-or-later"]
+    srcinfo = ["pkgbase = atlas-filemanager-bin", f"\tpkgdesc = Modern file manager built with Rust and GPUI", f"\tpkgver = {pkgver}", "\tpkgrel = 1", "\turl = https://atlasnative.com", "\tarch = x86_64", "\tlicense = AGPL-3.0-or-later"]
     srcinfo.extend(f"\tdepends = {d}" for d in dependencies)
-    srcinfo.extend(["\tprovides = atlas", "\tconflicts = atlas", "\toptions = !strip", f"\tsource = {recipe_source}", f"\tsha256sums = {sha256(tarball)}", "", "pkgname = atlas-bin"])
+    srcinfo.extend(["\tprovides = atlas-filemanager", "\tconflicts = atlas-filemanager", "\tconflicts = atlas<1.0", "\toptions = !strip", f"\tsource = {recipe_source}", f"\tsha256sums = {sha256(tarball)}", "", "pkgname = atlas-filemanager-bin"])
     (aur / ".SRCINFO").write_text("\n".join(srcinfo) + "\n")
     with tarfile.open(output / f"atlas-{version}-aur.tar.gz", "w:gz") as archive:
-        archive.add(aur, arcname="atlas-bin")
+        archive.add(aur, arcname="atlas-filemanager-bin")
     shutil.copy2(data_dir / "release-notes.md", output / "release-notes.md")
     manifest = dict(info, arch="x86_64", assets={p.name: dict(sha256=sha256(p), size=p.stat().st_size) for p in output.iterdir() if p.is_file()})
     (output / "atlas-linux.json").write_text(json.dumps(manifest, indent=2) + "\n")

@@ -2832,6 +2832,40 @@ impl App {
                 AtlasIcon::File,
                 Action::CompressToZip(selected_paths.clone()),
             ));
+            if selected_paths
+                .iter()
+                .all(|p| !p.is_dir() && atlas_core::fs::archive::is_archive_path(p))
+            {
+                files.push(CommandDef::new(
+                    "files.extract-here",
+                    rust_i18n::t!("ctx_extract_here"),
+                    rust_i18n::t!("cmd_files_extract_here_desc"),
+                    AtlasIcon::TrayArrowDown,
+                    Action::ExtractArchiveHere(selected_paths.clone()),
+                ));
+                let to_folder_title = if selected_paths.len() == 1 {
+                    rust_i18n::t!(
+                        "ctx_extract_to_named",
+                        name = atlas_core::fs::archive::archive_stem(&selected_paths[0])
+                    )
+                } else {
+                    rust_i18n::t!("ctx_extract_to_folders")
+                };
+                files.push(CommandDef::new(
+                    "files.extract-to-folder",
+                    to_folder_title,
+                    rust_i18n::t!("cmd_files_extract_to_folder_desc"),
+                    AtlasIcon::FolderOpen,
+                    Action::ExtractArchiveToSubfolder(selected_paths.clone()),
+                ));
+                files.push(CommandDef::new(
+                    "files.extract-to",
+                    rust_i18n::t!("ctx_extract_to"),
+                    rust_i18n::t!("cmd_files_extract_to_desc"),
+                    AtlasIcon::FolderOpen,
+                    Action::ExtractArchiveToDialog(selected_paths.clone()),
+                ));
+            }
             files.push(CommandDef::new(
                 "files.open-dirs-in-tabs",
                 rust_i18n::t!("cmd_files_open_dirs_tabs_title"),

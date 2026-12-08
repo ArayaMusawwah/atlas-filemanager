@@ -12,7 +12,7 @@ case "$format" in
     apt-get update
     DEBIAN_FRONTEND=noninteractive apt-get install -y "$dist"/*.deb \
       xvfb xauth xdotool imagemagick mesa-vulkan-drivers libegl1 libgl1-mesa-dri fonts-dejavu-core dbus-x11 python3
-    dpkg-query -W atlas
+    dpkg-query -W atlas-filemanager
     desktop-file-validate /usr/share/applications/atlas.desktop 2>/dev/null || {
       apt-get install -y desktop-file-utils
       desktop-file-validate /usr/share/applications/atlas.desktop
@@ -25,7 +25,7 @@ case "$format" in
       zypper --non-interactive install --allow-unsigned-rpm "$dist"/*.rpm \
         xorg-x11-server-Xvfb xvfb-run xauth xdotool ImageMagick libvulkan_lvp Mesa-libEGL1 Mesa-dri dejavu-fonts dbus-1-daemon desktop-file-utils python3
     fi
-    rpm -q atlas
+    rpm -q atlas-filemanager
     desktop-file-validate /usr/share/applications/atlas.desktop ;;
   archlinux)
     # Override the equivalent size-saving filter in the Arch container.
@@ -33,7 +33,7 @@ case "$format" in
     pacman -Syu --noconfirm
     pacman -S --noconfirm --needed xorg-server-xvfb xorg-xauth xdotool imagemagick vulkan-swrast mesa libglvnd ttf-dejavu dbus desktop-file-utils diffutils python
     pacman -U --noconfirm "$dist"/*.pkg.tar.zst
-    pacman -Q atlas
+    pacman -Q atlas-filemanager
     desktop-file-validate /usr/share/applications/atlas.desktop ;;
   *) echo 'Unknown package format' >&2; exit 2 ;;
 esac
@@ -50,8 +50,8 @@ if [[ $format == archlinux ]]; then
   mkdir -p /tmp/atlas-aur
   tar -xzf "$dist"/atlas-*-aur.tar.gz -C /tmp/atlas-aur
   chown -R atlas-test:atlas-test /tmp/atlas-aur
-  runuser -u atlas-test -- bash -c 'cd /tmp/atlas-aur/atlas-bin && makepkg --printsrcinfo' > /tmp/atlas-srcinfo
-  diff -u <(sed 's/^[[:space:]]*//' /tmp/atlas-aur/atlas-bin/.SRCINFO | sort) \
+  runuser -u atlas-test -- bash -c 'cd /tmp/atlas-aur/atlas-filemanager-bin && makepkg --printsrcinfo' > /tmp/atlas-srcinfo
+  diff -u <(sed 's/^[[:space:]]*//' /tmp/atlas-aur/atlas-filemanager-bin/.SRCINFO | sort) \
     <(sed 's/^[[:space:]]*//' /tmp/atlas-srcinfo | sort)
 fi
 chmod -R 777 /logs

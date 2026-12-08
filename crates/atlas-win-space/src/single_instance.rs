@@ -60,6 +60,9 @@ fn pipe_name() -> OsString {
     if let Some(appdata) = std::env::var_os("APPDATA") {
         appdata.hash(&mut hasher);
     }
+    if let Some(portable) = crate::portable_data_dir() {
+        portable.hash(&mut hasher);
+    }
     crate::integration::is_packaged().hash(&mut hasher);
     let tag = hasher.finish();
     OsString::from(format!(r"\\.\pipe\atlas-instance-{tag:016x}"))

@@ -169,6 +169,9 @@ enum AtlasCmd {
     FormatDrive,
     ProtectFolder,
     UnlockFolder,
+    ExtractHere,
+    ExtractToFolder,
+    ExtractTo,
     Convert,
     Open,
     Rename,
@@ -198,6 +201,9 @@ impl AtlasCmd {
             Self::FormatDrive => rust_i18n::t!("ctx_format_drive").to_string(),
             Self::ProtectFolder => rust_i18n::t!("vault_context_protect").to_string(),
             Self::UnlockFolder => rust_i18n::t!("vault_context_unlock").to_string(),
+            Self::ExtractHere => rust_i18n::t!("ctx_extract_here").to_string(),
+            Self::ExtractToFolder => rust_i18n::t!("ctx_extract_to_folders").to_string(),
+            Self::ExtractTo => rust_i18n::t!("ctx_extract_to").to_string(),
             Self::Convert => rust_i18n::t!("convert_title").to_string(),
             Self::Open => rust_i18n::t!("root_open").to_string(),
             Self::Rename => rust_i18n::t!("root_rename").to_string(),
@@ -225,6 +231,8 @@ impl AtlasCmd {
             #[cfg(windows)]
             Self::FormatDrive => Some(AtlasIcon::HardDrive),
             Self::ProtectFolder | Self::UnlockFolder => Some(AtlasIcon::Lock),
+            Self::ExtractHere => Some(AtlasIcon::TrayArrowDown),
+            Self::ExtractToFolder | Self::ExtractTo => Some(AtlasIcon::FolderOpen),
             Self::Convert => Some(AtlasIcon::ArrowClockwise),
             Self::Open => Some(AtlasIcon::Eye),
             Self::Rename => Some(AtlasIcon::PencilSimple),
@@ -254,6 +262,9 @@ impl AtlasCmd {
             Self::FormatDrive => "drive.format",
             Self::ProtectFolder => "vault.protect",
             Self::UnlockFolder => "vault.unlock",
+            Self::ExtractHere => "files.extract-here",
+            Self::ExtractToFolder => "files.extract-to-folder",
+            Self::ExtractTo => "files.extract-to",
             Self::Convert => "files.convert",
             Self::Open => "selection.open",
             Self::Rename => "files.rename",
@@ -272,6 +283,14 @@ impl AtlasCmd {
             Self::NewFile => "files.create-file",
             Self::OpenTerminal => "files.open-terminal",
         }
+    }
+
+    fn label_for(self, paths: &[PathBuf]) -> String {
+        if self == Self::ExtractToFolder && paths.len() == 1 {
+            let name = atlas_core::fs::archive::archive_stem(&paths[0]);
+            return rust_i18n::t!("ctx_extract_to_named", name = name).to_string();
+        }
+        self.label()
     }
 }
 
@@ -827,30 +846,40 @@ impl App {
             if !single_dir {
                 atlas_items.retain(|(cmd, _)| {
                     !matches!(cmd, AtlasCmd::Paste) && {
-                        #[cfg(windows)]
+                        #[cfg(any(windows, target_os = "linux"))]
                         {
                             !matches!(cmd, AtlasCmd::PasteShortcut)
                         }
-                        #[cfg(not(windows))]
+                        #[cfg(not(any(windows, target_os = "linux")))]
                         {
                             true
                         }
                     }
                 });
             }
+            let in_archive = self
+                .state
+                .active_tab_data()
+                .is_some_and(|t| t.location.is_archive());
             if state
                 .paths
                 .iter()
                 .any(|p| atlas_core::vault::is_private_path(p))
             {
                 atlas_items = vec![(AtlasCmd::UnlockFolder, false)];
-            } else if single_dir
-                && self
-                    .state
-                    .active_tab_data()
-                    .is_some_and(|t| !t.location.is_archive())
-            {
+            } else if single_dir && !in_archive {
                 atlas_items.insert(2, (AtlasCmd::ProtectFolder, false));
+            } else if !in_archive
+                && !state.paths.is_empty()
+                && state
+                    .paths
+                    .iter()
+                    .all(|p| !p.is_dir() && atlas_core::fs::archive::is_archive_path(p))
+            {
+                // Place extraction actions right below Open on archive files.
+                atlas_items.insert(1, (AtlasCmd::ExtractHere, false));
+                atlas_items.insert(2, (AtlasCmd::ExtractToFolder, false));
+                atlas_items.insert(3, (AtlasCmd::ExtractTo, true));
             }
         }
         if volume_root && !drive_root {
@@ -967,7 +996,7 @@ impl App {
             let mut cands: Vec<CtxRow> = Vec::new();
 
             for (cmd, _) in &atlas_items {
-                cand_titles.push(cmd.label().to_string());
+                cand_titles.push(cmd.label_for(&state.paths));
                 cands.push(CtxRow::Atlas { cmd: *cmd });
             }
             if state.background {
@@ -1085,6 +1114,11 @@ impl App {
             .filter(|(_, row)| row.selectable())
             .nth(selected)
             .map(|(index, _)| index);
+        let menu_paths = self
+            .ctx_menu
+            .as_ref()
+            .map(|m| m.paths.as_slice())
+            .unwrap_or(&[]);
         let mut ink = Vec::with_capacity(rows.len());
         for row in &rows {
             use crate::ui::dg::menu::{MenuIcon, MenuRow, MenuRowKind};
@@ -1108,7 +1142,7 @@ impl App {
                     item.label = rust_i18n::t!("palette_searching").to_string().into();
                 }
                 CtxRow::Atlas { cmd } => {
-                    item.label = cmd.label().to_string().into();
+                    item.label = cmd.label_for(menu_paths).into();
                     item.icon = cmd.icon().map(MenuIcon::Theme);
                     let command_id = cmd.command_id();
                     item.shortcut_editable = crate::input::commands::command_remappable(command_id);
@@ -1720,6 +1754,21 @@ impl App {
             AtlasCmd::UnlockFolder => {
                 if let Some(path) = menu_paths.first() {
                     self.try_open_vault(path);
+                }
+            }
+            AtlasCmd::ExtractHere => {
+                if !menu_paths.is_empty() {
+                    self.process_actions(vec![Action::ExtractArchiveHere(menu_paths)]);
+                }
+            }
+            AtlasCmd::ExtractToFolder => {
+                if !menu_paths.is_empty() {
+                    self.process_actions(vec![Action::ExtractArchiveToSubfolder(menu_paths)]);
+                }
+            }
+            AtlasCmd::ExtractTo => {
+                if !menu_paths.is_empty() {
+                    self.process_actions(vec![Action::ExtractArchiveToDialog(menu_paths)]);
                 }
             }
             AtlasCmd::Convert => {

@@ -479,7 +479,7 @@ impl App {
             .unwrap_or(true)
     }
 
-    fn open_pane_count(&self) -> usize {
+    pub(crate) fn open_pane_count(&self) -> usize {
         self.state
             .all_pane_tile_ids()
             .into_iter()

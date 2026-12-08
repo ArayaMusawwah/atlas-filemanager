@@ -497,6 +497,9 @@ impl<E: gpui::StatefulInteractiveElement> FileDragSource for E {}
 /// Staging directory for extracting virtual archive items for external OS DnD:
 /// `$XDG_CACHE_HOME/atlas/dnd_staging` (falling back to `~/.cache/atlas/dnd_staging` or `$TMP/atlas/dnd_staging`).
 pub(crate) fn dnd_staging_dir() -> PathBuf {
+    if let Some(portable) = atlas_core::util::config::portable_root() {
+        return portable.join("cache").join("dnd_staging");
+    }
     let base = std::env::var_os("XDG_CACHE_HOME")
         .filter(|v| !v.is_empty())
         .map(PathBuf::from)

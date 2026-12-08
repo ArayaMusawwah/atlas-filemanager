@@ -103,8 +103,16 @@ impl App {
                 Action::ReopenClosedTab => self.reopen_closed_tab(),
                 Action::DetachFocusedTab => self.detach_focused_tab(),
                 Action::CloseFocusedTab => {
-                    let tile = self.state.focused_tile;
-                    self.close_tab(tile);
+                    if self.open_pane_count() <= 1
+                        && self.pane_closing.is_empty()
+                        && self.tab_closing.is_empty()
+                    {
+                        self.close_window_requested = true;
+                        crate::ui_wake::wake();
+                    } else {
+                        let tile = self.state.focused_tile;
+                        self.close_tab(tile);
+                    }
                 }
                 Action::FocusTab(tab_id) => {
                     self.activate_tab(tab_id);
@@ -970,6 +978,18 @@ impl App {
                 }
                 Action::CompressToZip(paths) => {
                     self.compress_to_zip(paths);
+                }
+                Action::ExtractArchiveHere(paths) => {
+                    self.extract_archives(paths, crate::app::fs_sync::ArchiveExtractMode::Here);
+                }
+                Action::ExtractArchiveToSubfolder(paths) => {
+                    self.extract_archives(
+                        paths,
+                        crate::app::fs_sync::ArchiveExtractMode::Subfolder,
+                    );
+                }
+                Action::ExtractArchiveToDialog(paths) => {
+                    self.prompt_extract_archives_to(paths);
                 }
                 Action::RestoreSelectedFromRecycleBin => {
                     self.restore_selected_from_recycle_bin();

@@ -52,6 +52,18 @@ pub mod storage;
 pub mod vault_driver;
 pub mod vault_safety;
 
+/// Returns `Some(<exe_dir>\data)` when a portable marker file sits next to the
+/// running executable so all Windows-layer persistence stays self-contained.
+pub fn portable_data_dir() -> Option<std::path::PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    let exe_dir = exe.parent()?;
+    const MARKERS: &[&str] = &["portable", "portable.txt", "atlas-portable"];
+    MARKERS
+        .iter()
+        .any(|marker| exe_dir.join(marker).is_file())
+        .then(|| exe_dir.join("data"))
+}
+
 use std::collections::{HashMap, HashSet};
 use std::ffi::OsStr;
 use std::mem::{size_of, zeroed};

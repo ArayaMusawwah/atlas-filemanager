@@ -324,6 +324,8 @@ struct RawCellData {
     name: String,
     path: PathBuf,
     is_dir: bool,
+    is_hidden: bool,
+    is_symlink: bool,
     selected: bool,
     cursor: bool,
     hovered: bool,
@@ -350,6 +352,8 @@ pub struct GridDgPreparedCell {
     pub path: PathBuf,
     pub icon: FileIcon,
     pub is_dir: bool,
+    pub is_hidden: bool,
+    pub is_symlink: bool,
     pub selected: bool,
     pub selected_at: Option<std::time::Instant>,
     pub cursor: bool,
@@ -570,6 +574,8 @@ impl Element for GridDgElement {
                     name: entry.name.to_string(),
                     path: entry.path(),
                     is_dir,
+                    is_hidden: entry.is_hidden(),
+                    is_symlink: entry.is_symlink(),
                     selected,
                     cursor,
                     hovered,
@@ -712,6 +718,8 @@ impl Element for GridDgElement {
                 path: raw.path,
                 icon: raw.icon,
                 is_dir: raw.is_dir,
+                is_hidden: raw.is_hidden,
+                is_symlink: raw.is_symlink,
                 selected: raw.selected,
                 selected_at,
                 cursor: raw.cursor,
@@ -856,9 +864,12 @@ impl Element for GridDgElement {
                             );
                         }
 
-                        // Dimming when another item is being renamed
+                        // Dimming when another item is being renamed or for hidden entries
                         window.with_element_opacity(
-                            cell.dimmed.then_some(crate::ui::views::rename::DIM_OPACITY),
+                            crate::ui::views::rename::item_content_opacity(
+                                cell.dimmed,
+                                cell.is_hidden,
+                            ),
                             |window| {
                                 // 2. Shared checkbox for selected items during multi-selection.
                                 if let Some(check_slot) = cell.slots.check_slot {
@@ -882,13 +893,13 @@ impl Element for GridDgElement {
                                     bounds.origin.y + px(icon_slot.y + icon_slot.h * 0.5),
                                 );
 
-                                match &cell.icon {
+                                let badge_bounds = match &cell.icon {
                                     FileIcon::PreviewTexture(tex) => {
+                                        let visual_thumb =
+                                            (cell.visual_w * 0.9).min(icon_slot.h);
                                         window.with_element_opacity(
                                             Some(cell.texture_opacity),
                                             |window| {
-                                                let visual_thumb =
-                                                    (cell.visual_w * 0.9).min(icon_slot.h);
                                                 crate::ui::thumbs::paint_thumbnail_state(
                                                     window,
                                                     cx,
@@ -900,6 +911,13 @@ impl Element for GridDgElement {
                                                 );
                                             },
                                         );
+                                        Bounds {
+                                            origin: point(
+                                                icon_center.x - px(visual_thumb * 0.5),
+                                                icon_center.y - px(icon_slot.h * 0.5),
+                                            ),
+                                            size: size(px(visual_thumb), px(icon_slot.h)),
+                                        }
                                     }
                                     FileIcon::IconTexture(tex) => {
                                         let sz = ((cell.visual_w * GRID_TEXTURE_ICON_MAX)
@@ -921,6 +939,7 @@ impl Element for GridDgElement {
                                             0,
                                             false,
                                         );
+                                        icon_bounds
                                     }
                                     FileIcon::Builtin { kind, .. } => {
                                         let icon = if matches!(kind, FileKind::Dir) {
@@ -949,7 +968,25 @@ impl Element for GridDgElement {
                                             icon.path(),
                                             icon_color,
                                         );
+                                        icon_bounds
                                     }
+                                };
+                                if cell.is_symlink {
+                                    crate::ui::views::rename::paint_symlink_badge(
+                                        window,
+                                        cx,
+                                        badge_bounds,
+                                        if cell.selected && !cell.editing {
+                                            self.colors.accent
+                                        } else {
+                                            cx.theme().background
+                                        },
+                                        if cell.selected && !cell.editing {
+                                            self.colors.accent_fg
+                                        } else {
+                                            self.colors.fg
+                                        },
+                                    );
                                 }
 
                                 // 4. Filename slot: UTF-8 binary search truncation (`shape_text_truncated`)

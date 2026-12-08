@@ -99,6 +99,12 @@ jobs:
           ./scripts/build-windows-installer.ps1 -Version "$env:ATLAS_VERSION" -SkipBuild
           New-Item -ItemType Directory -Force target/windows-dist/installer | Out-Null
           Copy-Item "target/installer/AtlasSetup-$env:ATLAS_VERSION.exe" target/windows-dist/installer/
+      - name: Build portable Windows x64 ZIP
+        shell: pwsh
+        run: |
+          ./scripts/build-windows-portable.ps1 -Version "$env:ATLAS_VERSION" -SkipBuild
+          New-Item -ItemType Directory -Force target/windows-dist/portable | Out-Null
+          Copy-Item "target/portable/Atlas-$env:ATLAS_VERSION-windows-x64-portable.zip" target/windows-dist/portable/
       - name: Build unsigned MSIX for Store submission or external signing
         shell: pwsh
         run: |
@@ -134,6 +140,18 @@ jobs:
           $process = Start-Process -FilePath (Join-Path $installDir 'unins000.exe') -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait -PassThru -WindowStyle Hidden
           if ($process.ExitCode -ne 0) { throw "Uninstaller failed: $($process.ExitCode)" }
           if (Get-Service -Name AtlasSearchService -ErrorAction SilentlyContinue) { throw 'Uninstaller left the Windows search service registered' }
+      - name: Verify portable ZIP in isolated runner directory
+        shell: pwsh
+        run: |
+          $portableDir = Join-Path $env:RUNNER_TEMP 'atlas-portable-test'
+          if (Test-Path -LiteralPath $portableDir) { Remove-Item -LiteralPath $portableDir -Recurse -Force }
+          Expand-Archive -LiteralPath "target/windows-dist/portable/Atlas-$env:ATLAS_VERSION-windows-x64-portable.zip" -DestinationPath $portableDir -Force
+          foreach ($name in @('atlas.exe','portable','PORTABLE-README.txt','atlas.ico','atlas-search-service.exe','atlas-cloud-extension.exe','atlas-icon-extension.exe','rclone.exe','UnRAR.exe','vcruntime140.dll','THIRD-PARTY-NOTICES.txt')) {
+            if (-not (Test-Path -LiteralPath (Join-Path $portableDir $name))) { throw "Portable ZIP payload is incomplete: $name" }
+          }
+          python -c "import os,subprocess,sys; r=subprocess.run([sys.argv[1],'--version'],capture_output=True,text=True,timeout=30,check=True); print(r.stdout); assert r.stdout.strip()=='Atlas '+os.environ['ATLAS_VERSION']" (Join-Path $portableDir 'atlas.exe')
+          if ($LASTEXITCODE -ne 0) { throw 'Portable executable startup/version verification failed' }
+          Remove-Item -LiteralPath $portableDir -Recurse -Force
       - name: Package instructions and checksums
         shell: pwsh
         run: |
@@ -149,6 +167,7 @@ jobs:
             $provenance | Set-Content -Encoding utf8 (Join-Path $folder.FullName 'BUILD-PROVENANCE.json')
           }
           Copy-Item docs/package-downloads.md target/windows-dist/installer/README.md
+          Copy-Item docs/package-downloads.md target/windows-dist/portable/README.md
           Copy-Item docs/package-downloads.md target/windows-dist/msix-unsigned/README.md
           Copy-Item docs/package-downloads.md target/windows-dist/msix-test/README.md
           if (Test-Path target/reused-binaries.json) {
@@ -161,6 +180,11 @@ jobs:
         with:
           name: atlas-windows-installer-x86_64
           path: target/windows-dist/installer/*
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: atlas-windows-portable-x86_64
+          path: target/windows-dist/portable/*
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
@@ -184,7 +208,7 @@ jobs:
         run: |
           $targetRoot = [System.IO.Path]::GetFullPath((Join-Path $env:GITHUB_WORKSPACE 'target'))
           $allowed = $targetRoot + [System.IO.Path]::DirectorySeparatorChar
-          foreach ($relative in @("source-release-$env:ATLAS_VERSION", 'source', 'msix', 'installer', 'windows-dist', 'extensions', 'windows-runtime', 'previous-windows-build', 'reused-binaries.json')) {
+          foreach ($relative in @("source-release-$env:ATLAS_VERSION", 'source', 'msix', 'installer', 'portable', 'windows-dist', 'extensions', 'windows-runtime', 'previous-windows-build', 'reused-binaries.json')) {
             $path = [System.IO.Path]::GetFullPath((Join-Path $targetRoot $relative))
             if (-not $path.StartsWith($allowed, [System.StringComparison]::OrdinalIgnoreCase)) { throw "Staging cleanup escaped target: $path" }
             if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force }

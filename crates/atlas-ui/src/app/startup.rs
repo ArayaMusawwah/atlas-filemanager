@@ -689,6 +689,16 @@ impl App {
                             let _ = cx.update_window(window_handle, |_, window, _| {
                                 window.remove_window()
                             });
+                        } else if app.close_window_requested {
+                            app.close_window_requested = false;
+                            if app.close_native_vault(false) {
+                                app.save_on_quit();
+                                let _ = cx.update_window(window_handle, |_, window, _| {
+                                    window.remove_window()
+                                });
+                            } else {
+                                cx.notify();
+                            }
                         }
                     })
                     .is_ok();
@@ -814,6 +824,7 @@ impl App {
             startup_started,
             startup_first_render_logged: false,
             close_after_tab_transfer: false,
+            close_window_requested: false,
             #[cfg(target_os = "linux")]
             is_wayland: cx.compositor_name() == "Wayland",
             #[cfg(target_os = "linux")]

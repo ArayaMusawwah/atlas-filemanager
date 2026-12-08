@@ -1153,9 +1153,12 @@ impl Element for MillerDgElement {
                             );
                         }
 
-                        // Dimming during rename
+                        // Dimming during rename or for hidden entries
                         window.with_element_opacity(
-                            row.dimmed.then_some(crate::ui::views::rename::DIM_OPACITY),
+                            crate::ui::views::rename::item_content_opacity(
+                                row.dimmed,
+                                row.entry.is_hidden(),
+                            ),
                             |window| {
                                 // Checkbox slot
                                 // File / folder icon slot
@@ -1177,36 +1180,55 @@ impl Element for MillerDgElement {
                                         MILLER_CHECKBOX_SZ * zoom,
                                         row.selected_at,
                                     );
-                                } else if let Some(tex) = row.icon.texture_for_size(icon_sz) {
-                                    let _ = window.paint_image(
-                                        icon_bounds,
-                                        icon_bounds,
-                                        Corners::default(),
-                                        tex,
-                                        0,
-                                        false,
-                                    );
                                 } else {
-                                    let icon_kind = if row.is_dir {
-                                        AtlasIcon::Folder
+                                    if let Some(tex) = row.icon.texture_for_size(icon_sz) {
+                                        let _ = window.paint_image(
+                                            icon_bounds,
+                                            icon_bounds,
+                                            Corners::default(),
+                                            tex,
+                                            0,
+                                            false,
+                                        );
                                     } else {
-                                        AtlasIcon::File
-                                    };
-                                    let icon_color = if row.selected && !row.editing {
-                                        colors.accent_fg
-                                    } else {
-                                        colors.accent
-                                    };
-                                    paint_theme_icon(
-                                        window,
-                                        cx,
-                                        origin,
-                                        icon_slot,
-                                        icon_kind,
-                                        windows_theme,
-                                        icon_sz,
-                                        icon_color,
-                                    );
+                                        let icon_kind = if row.is_dir {
+                                            AtlasIcon::Folder
+                                        } else {
+                                            AtlasIcon::File
+                                        };
+                                        let icon_color = if row.selected && !row.editing {
+                                            colors.accent_fg
+                                        } else {
+                                            colors.accent
+                                        };
+                                        paint_theme_icon(
+                                            window,
+                                            cx,
+                                            origin,
+                                            icon_slot,
+                                            icon_kind,
+                                            windows_theme,
+                                            icon_sz,
+                                            icon_color,
+                                        );
+                                    }
+                                    if row.entry.is_symlink() {
+                                        crate::ui::views::rename::paint_symlink_badge(
+                                            window,
+                                            cx,
+                                            icon_bounds,
+                                            if row.selected && !row.editing {
+                                                colors.accent
+                                            } else {
+                                                cx.theme().background
+                                            },
+                                            if row.selected && !row.editing {
+                                                colors.accent_fg
+                                            } else {
+                                                colors.fg
+                                            },
+                                        );
+                                    }
                                 }
 
                                 // Filename slot with nested GPU clipping layer

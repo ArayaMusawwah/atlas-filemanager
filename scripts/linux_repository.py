@@ -54,7 +54,7 @@ def build(artifacts, output, base_url, fingerprint):
         return target
 
     apt = output / "apt"
-    pool = apt / "pool/main/a/atlas"
+    pool = apt / "pool/main/a/atlas-filemanager"
     rpm = output / "rpm/x86_64"
     arch = output / "pacman/x86_64"
     for directory in [pool, rpm, arch]:

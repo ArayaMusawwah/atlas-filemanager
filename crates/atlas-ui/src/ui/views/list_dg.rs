@@ -244,6 +244,8 @@ struct RawCellData {
     name: String,
     path: PathBuf,
     is_dir: bool,
+    is_hidden: bool,
+    is_symlink: bool,
     selected: bool,
     cursor: bool,
     hovered: bool,
@@ -267,6 +269,8 @@ pub struct ListDgPreparedCell {
     pub path: PathBuf,
     pub icon: FileIcon,
     pub is_dir: bool,
+    pub is_hidden: bool,
+    pub is_symlink: bool,
     pub selected: bool,
     pub selected_at: Option<std::time::Instant>,
     pub cursor: bool,
@@ -493,6 +497,8 @@ impl Element for ListDgElement {
                     name: entry.name.to_string(),
                     path: entry.path(),
                     is_dir,
+                    is_hidden: entry.is_hidden(),
+                    is_symlink: entry.is_symlink(),
                     selected,
                     cursor,
                     hovered,
@@ -619,6 +625,8 @@ impl Element for ListDgElement {
                 path: raw.path,
                 icon: raw.icon,
                 is_dir: raw.is_dir,
+                is_hidden: raw.is_hidden,
+                is_symlink: raw.is_symlink,
                 selected: raw.selected,
                 selected_at,
                 cursor: raw.cursor,
@@ -740,9 +748,12 @@ impl Element for ListDgElement {
                             );
                         }
 
-                        // Dimming when another item is being renamed
+                        // Dimming when another item is being renamed or for hidden entries
                         window.with_element_opacity(
-                            cell.dimmed.then_some(crate::ui::views::rename::DIM_OPACITY),
+                            crate::ui::views::rename::item_content_opacity(
+                                cell.dimmed,
+                                cell.is_hidden,
+                            ),
                             |window| {
                                 // 2/3. Icon slot: during a multi-selection the shared
                                 // checkbox takes the icon's place on selected items
@@ -767,33 +778,52 @@ impl Element for ListDgElement {
                                         selection_checkbox::ROW_SIZE * zoom,
                                         cell.selected_at,
                                     );
-                                } else if let Some(tex) = cell.icon.texture_for_size(icon_sz) {
-                                    let _ = window.paint_image(
-                                        icon_bounds,
-                                        icon_bounds,
-                                        Corners::default(),
-                                        tex,
-                                        0,
-                                        false,
-                                    );
                                 } else {
-                                    let icon = if cell.is_dir {
-                                        AtlasIcon::Folder
+                                    if let Some(tex) = cell.icon.texture_for_size(icon_sz) {
+                                        let _ = window.paint_image(
+                                            icon_bounds,
+                                            icon_bounds,
+                                            Corners::default(),
+                                            tex,
+                                            0,
+                                            false,
+                                        );
                                     } else {
-                                        AtlasIcon::File
-                                    };
-                                    let icon_color = if cell.selected && !cell.editing {
-                                        self.colors.accent_fg
-                                    } else {
-                                        self.colors.accent
-                                    };
-                                    paint_svg_icon(
-                                        window,
-                                        cx,
-                                        icon_bounds,
-                                        icon.path(),
-                                        icon_color,
-                                    );
+                                        let icon = if cell.is_dir {
+                                            AtlasIcon::Folder
+                                        } else {
+                                            AtlasIcon::File
+                                        };
+                                        let icon_color = if cell.selected && !cell.editing {
+                                            self.colors.accent_fg
+                                        } else {
+                                            self.colors.accent
+                                        };
+                                        paint_svg_icon(
+                                            window,
+                                            cx,
+                                            icon_bounds,
+                                            icon.path(),
+                                            icon_color,
+                                        );
+                                    }
+                                    if cell.is_symlink {
+                                        crate::ui::views::rename::paint_symlink_badge(
+                                            window,
+                                            cx,
+                                            icon_bounds,
+                                            if cell.selected && !cell.editing {
+                                                self.colors.accent
+                                            } else {
+                                                cx.theme().background
+                                            },
+                                            if cell.selected && !cell.editing {
+                                                self.colors.accent_fg
+                                            } else {
+                                                self.colors.fg
+                                            },
+                                        );
+                                    }
                                 }
 
                                 // 4. Filename slot: UTF-8 binary search truncation (`shape_text_truncated`)

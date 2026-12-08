@@ -82,6 +82,8 @@ pub(crate) struct DetailsRowSlot {
     pub flashing: bool,
     pub odd: bool,
     pub dimmed: bool,
+    pub is_hidden: bool,
+    pub is_symlink: bool,
     /// Heavy immutable payload is shared across panes; paint snapshots only clone
     /// this Arc while dynamic flags remain local to the compact row record.
     pub text: Arc<DetailsRowText>,
@@ -235,6 +237,8 @@ pub(crate) fn details_row_shape_key(
     entry.modified.hash(&mut h);
     rust_i18n::locale().hash(&mut h);
     entry.kind().hash(&mut h);
+    entry.is_hidden().hash(&mut h);
+    entry.is_symlink().hash(&mut h);
     extension.hash(&mut h);
     font.hash(&mut h);
     f32::from(font_size).to_bits().hash(&mut h);
@@ -299,6 +303,8 @@ mod tests {
             flashing: false,
             odd: row % 2 == 1,
             dimmed: false,
+            is_hidden: false,
+            is_symlink: false,
             text: Arc::new(DetailsRowText {
                 name_s: dummy_line(),
                 meta_cols: Vec::new(),

@@ -589,7 +589,10 @@ pub fn sort_entries(
             SortColumn::Extension => exts[ai].cmp(&exts[bi]),
         }
         .then_with(|| natural_cmp(&a.name, &b.name))
-        .then_with(|| a.name.cmp(&b.name));
+        .then_with(|| a.name.cmp(&b.name))
+        // Branch view flattens many directories, hence identical names are common.
+        // So to make the order deterministic we also sort by the full path.
+        .then_with(|| a.path().cmp(&b.path()));
 
         if *dir == SortDir::Desc {
             ord.reverse()
@@ -762,6 +765,53 @@ mod tests {
             archive_root: None,
             recycle_info: None,
         })
+    }
+
+    #[test]
+    fn branch_view_duplicate_names_sort_deterministically() {
+        let dup = |dir: &str| {
+            FileEntry::from(atlas_model::file_entry::FileEntryData {
+                name: "hello.world".into(),
+                path: PathBuf::from(dir).join("hello.world"),
+                kind: FileKind::File,
+                size: Some(10),
+                modified: None,
+                _is_hidden: false,
+                _is_symlink: false,
+                archive_root: None,
+                recycle_info: None,
+            })
+        };
+
+        let dirs = ["/r/e", "/r/b", "/r/d", "/r/a", "/r/c", "/r/g", "/r/f"];
+        for col in [
+            SortColumn::Name,
+            SortColumn::Size,
+            SortColumn::Modified,
+            SortColumn::Extension,
+            SortColumn::Kind,
+        ] {
+            for dir in [SortDir::Asc, SortDir::Desc] {
+                let mut reference: Option<Vec<PathBuf>> = None;
+
+                for rotation in 0..dirs.len() {
+                    let mut entries: Vec<_> = dirs.iter().map(|d| dup(d)).collect();
+
+                    entries.rotate_left(rotation);
+                    if rotation % 2 == 1 {
+                        entries.reverse();
+                    }
+
+                    sort_entries(&mut entries, &col, &dir, false);
+                    let paths: Vec<_> = entries.iter().map(FileEntry::path).collect();
+
+                    match &reference {
+                        Some(r) => assert_eq!(&paths, r, "{col:?} {dir:?}"),
+                        None => reference = Some(paths),
+                    }
+                }
+            }
+        }
     }
 
     #[test]

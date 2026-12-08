@@ -1887,9 +1887,25 @@ impl App {
     /// maps `(current_pos, len)` to the new visible position. `extend` grows the
     /// selection from the anchor (Shift); `cursor_only` moves the cursor without
     /// changing `selected` (Ctrl+arrows); otherwise it becomes a single selection.
+    /// A missing cursor is treated as position 0.
     fn nav_apply(
         &mut self,
         target: impl Fn(usize, usize) -> usize,
+        extend: bool,
+        cursor_only: bool,
+    ) {
+        self.nav_apply_opt(
+            move |c, len| target(c.unwrap_or(0), len),
+            extend,
+            cursor_only,
+        );
+    }
+
+    /// Behaves like `nav_apply`, but `target` passes an `Option`, so the caller decides
+    /// what to do when there's no cursor.
+    fn nav_apply_opt(
+        &mut self,
+        target: impl Fn(Option<usize>, usize) -> usize,
         extend: bool,
         cursor_only: bool,
     ) {
@@ -1914,8 +1930,7 @@ impl App {
             let cur = ts
                 .selection
                 .keyboard_cursor
-                .and_then(|i| visible.iter().position(|v| *v == i))
-                .unwrap_or(0);
+                .and_then(|i| visible.iter().position(|v| *v == i));
             let np = target(cur, len).min(len - 1);
             let next_idx = visible[np];
             ts.selection
@@ -1987,7 +2002,7 @@ impl App {
             return self.nav_by_cells(cols as isize, extend, cursor_only);
         }
         let cols = self.rubber_scroll_dims(tile).0;
-        self.nav_apply(move |c, _| c + cols, extend, cursor_only);
+        self.nav_apply_opt(move |c, _| c.map_or(0, |c| c + cols), extend, cursor_only);
     }
 
     pub(crate) fn nav_left(&mut self, extend: bool, cursor_only: bool) {
@@ -2045,13 +2060,13 @@ impl App {
         } else if let Some((rows, _)) = self.list_column_step(tile) {
             // Explorer List: Right moves to the same row of the next column; when
             // that column is shorter, land on the last item.
-            self.nav_apply(
-                move |c, len| list_column_right(c, len, rows),
+            self.nav_apply_opt(
+                move |c, len| c.map_or(0, |c| list_column_right(c, len, rows)),
                 extend,
                 cursor_only,
             );
         } else if is_grid_or_list {
-            self.nav_apply(|c, _| c + 1, extend, cursor_only);
+            self.nav_apply_opt(|c, _| c.map_or(0, |c| c + 1), extend, cursor_only);
         } else if !extend && !cursor_only {
             // In Details view, Right enters the directory under cursor.
             let dir_path = self.state.tab_states.get(&tile).and_then(|ts| {
@@ -2080,13 +2095,11 @@ impl App {
         let step = self
             .list_column_step(tile)
             .map_or((cols * 5).max(20), |(rows, page_cols)| rows * page_cols);
-        self.nav_apply(
-            move |c, _| {
-                if down {
-                    c + step
-                } else {
-                    c.saturating_sub(step)
-                }
+        self.nav_apply_opt(
+            move |c, _| match c {
+                None => 0,
+                Some(c) if down => c + step,
+                Some(c) => c.saturating_sub(step),
             },
             extend,
             cursor_only,

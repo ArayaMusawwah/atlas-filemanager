@@ -494,6 +494,9 @@ pub struct TabState {
     /// Set by create/navigate paths; consumed on the next completed load to bump
     /// `appear_seq`. Keeps watch refreshes from re-triggering the appear animation.
     pub pending_appear: bool,
+    /// `false` until the tab's first fresh listing has landed. A brand-new tab opens
+    /// with nothing selected, only later in-tab navigations auto-select the first entry.
+    pub first_listing_landed: bool,
     pub is_branch_view: bool,
 }
 
@@ -537,6 +540,7 @@ impl Default for TabState {
             type_labels_version: u64::MAX, // force rebuild on first call
             appear_seq: 0,
             pending_appear: false,
+            first_listing_landed: false,
             is_branch_view: false,
         }
     }
@@ -896,6 +900,21 @@ impl TabState {
         } else {
             &[]
         }
+    }
+
+    pub fn settle_fresh_listing_selection(&mut self) {
+        let first_listing = !self.first_listing_landed;
+        self.first_listing_landed = true;
+        
+        if first_listing || !self.selection.selected.is_empty() || self.entries.is_empty() {
+            return;
+        }
+        
+        self.selection.selected.insert(0);
+        self.selection.keyboard_cursor = Some(0);
+        self.selection.selection_anchor = Some(0);
+        self.selection.last_clicked_index = Some(0);
+        self.selection.scroll_to_selected = true;
     }
 
     pub fn begin_navigation(&mut self) {
@@ -1305,6 +1324,35 @@ mod tests {
         selection.select(9, &visible, false, false);
         assert_eq!(selection.selected, [0, 1, 2].into());
         assert_eq!(selection.keyboard_cursor, Some(2));
+    }
+
+    #[test]
+    fn new_tab_first_listing_lands_unselected_but_later_navigation_selects_first() {
+        let listing = || -> std::sync::Arc<[FileEntry]> {
+            vec![entry("a", FileKind::File), entry("b", FileKind::File)].into()
+        };
+        let mut tab = super::TabState::default();
+
+        // New tab: first navigation lands with nothing selected (issue #60).
+        tab.begin_navigation();
+        tab.set_entries(listing());
+        tab.settle_fresh_listing_selection();
+        assert!(tab.selection.selected.is_empty());
+        assert_eq!(tab.selection.keyboard_cursor, None);
+
+        // Later in-tab navigation keeps auto-selecting the first entry.
+        tab.begin_navigation();
+        tab.set_entries(listing());
+        tab.settle_fresh_listing_selection();
+        assert_eq!(tab.selection.selected, [0].into());
+        assert_eq!(tab.selection.keyboard_cursor, Some(0));
+
+        // A preserved/revealed selection is never overridden.
+        tab.begin_navigation();
+        tab.set_entries(listing());
+        tab.selection.selected.insert(1);
+        tab.settle_fresh_listing_selection();
+        assert_eq!(tab.selection.selected, [1].into());
     }
 
     #[test]

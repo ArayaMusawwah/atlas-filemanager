@@ -485,7 +485,7 @@ impl App {
     /// the flat-list `nav_apply` runs. `target` maps `(cursor, len) → new cursor`.
     pub(crate) fn miller_nav_apply(
         &mut self,
-        target: &dyn Fn(usize, usize) -> usize,
+        target: &dyn Fn(Option<usize>, usize) -> usize,
         extend: bool,
         ctrl: bool,
     ) -> bool {
@@ -504,8 +504,7 @@ impl App {
                 ci,
                 col.selection
                     .keyboard_cursor
-                    .and_then(|i| visible.iter().position(|row| *row == i))
-                    .unwrap_or(0),
+                    .and_then(|i| visible.iter().position(|row| *row == i)),
                 visible,
             ))
         }) else {
@@ -673,7 +672,7 @@ impl App {
     /// Keyboard cursor movement in Tree view. Returns `true` when focused pane is Tree view.
     pub(crate) fn tree_nav_apply(
         &mut self,
-        target: &dyn Fn(usize, usize) -> usize,
+        target: &dyn Fn(Option<usize>, usize) -> usize,
         extend: bool,
         cursor_only: bool,
     ) -> bool {
@@ -691,8 +690,7 @@ impl App {
         if len == 0 {
             return true;
         }
-        let cur = ts.selection.keyboard_cursor.unwrap_or(0);
-        let np = target(cur, len).min(len - 1);
+        let np = target(ts.selection.keyboard_cursor, len).min(len - 1);
         let visible: Vec<_> = (0..len).collect();
         ts.selection
             .navigate(np, &visible, extend, cursor_only, None);

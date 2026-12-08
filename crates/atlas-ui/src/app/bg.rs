@@ -823,18 +823,10 @@ impl App {
                                     }
                                 }
                             }
-                            // Fresh navigation (not a watcher refresh) landed with no
-                            // selection (no preserved path, no pending_select match) →
-                            // select the first entry so a folder is never entered "blind".
-                            if armed_appear
-                                && ts.selection.selected.is_empty()
-                                && !ts.entries.is_empty()
-                            {
-                                ts.selection.selected.insert(0);
-                                ts.selection.keyboard_cursor = Some(0);
-                                ts.selection.selection_anchor = Some(0);
-                                ts.selection.last_clicked_index = Some(0);
-                                ts.selection.scroll_to_selected = true;
+                            // Select the first entry only if it's a new tab.
+                            // armed_appear means that this is a real navigation, not a watcher refresh
+                            if armed_appear {
+                                ts.settle_fresh_listing_selection();
                             }
                         }
                     }

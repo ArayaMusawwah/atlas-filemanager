@@ -584,7 +584,12 @@ impl Element for MillerDgElement {
                 );
 
                 let total_rows = visible.len();
-                let content_h = total_rows as f32 * row_h;
+                let bottom_clearance = if total_rows > 0 {
+                    crate::ui::chrome::FLOATING_CHROME_BOTTOM_CLEARANCE * zoom
+                } else {
+                    0.0
+                };
+                let content_h = total_rows as f32 * row_h + bottom_clearance;
                 let body_h = col_slots.body_slot.h;
 
                 let scroll = app

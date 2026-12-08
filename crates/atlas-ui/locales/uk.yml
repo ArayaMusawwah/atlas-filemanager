@@ -1192,3 +1192,8 @@ guide_open_link: "Відкрити повний посібник з функці
 
 vault_driver_external_instructions: "Atlas downloads the official installer and verifies its integrity. Approve the Windows installation prompt; Atlas then retries opening the folder automatically."
 cmd_quick_look_title: "Швидкий перегляд (Quick Look)"
+settings_native_exec_icons: "Системні піктограми Windows для виконуваних файлів"
+sp_native_exec_icons_desc: "Зберігає тему піктограм, але показує рідні піктограми Windows для .exe, .lnk, .ico, .url та інсталяторів."
+settings_default_folder_handler: "Відкривати теки в Atlas за замовчуванням"
+sp_default_folder_handler_desc: "Подвійний клік на теці робочого столу відкриває Atlas замість Провідника (зворотно)."
+settings_default_folder_handler_error: "Не вдалося змінити типовий обробник тек: %{error}"

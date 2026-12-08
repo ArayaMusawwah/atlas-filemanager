@@ -1239,3 +1239,8 @@ guide_open_link: "Vollständige Funktionsübersicht öffnen"
 
 vault_driver_external_instructions: "Atlas downloads the official installer and verifies its integrity. Approve the Windows installation prompt; Atlas then retries opening the folder automatically."
 cmd_quick_look_title: "Schnellvorschau (Quick Look)"
+settings_native_exec_icons: "Native Windows-Symbole für ausführbare Dateien"
+sp_native_exec_icons_desc: "Behält dein Symbolthema bei, zeigt aber native Windows-Symbole für .exe, .lnk, .ico, .url und Installer."
+settings_default_folder_handler: "Ordner standardmäßig in Atlas öffnen"
+sp_default_folder_handler_desc: "Doppelklick auf einen Desktop-Ordner öffnet Atlas statt dem Explorer (umkehrbar)."
+settings_default_folder_handler_error: "Standard-Ordnerhandler konnte nicht geändert werden: %{error}"

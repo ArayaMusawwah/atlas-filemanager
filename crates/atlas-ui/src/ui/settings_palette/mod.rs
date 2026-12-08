@@ -846,6 +846,25 @@ pub(crate) static SETTINGS: LazyLock<Vec<SettingDef>> = LazyLock::new(|| {
                 default: Some(|s| icon_style_id(s.icon_style).into()),
             },
         },
+        #[cfg(windows)]
+        SettingDef {
+            id: "native-executable-icons",
+            category: Category::Appearance,
+            icon: AtlasIcon::Sparkle,
+            title: "settings_native_exec_icons",
+            desc: Some("sp_native_exec_icons_desc"),
+            keywords: "icons iconos exe lnk ico url msi native nativo windows mixed mixto theme tema",
+            control: Control::Toggle {
+                get: |app| app.state.settings.native_executable_icons,
+                set: |app, on| {
+                    if app.state.settings.native_executable_icons != on {
+                        app.state.settings.native_executable_icons = on;
+                        app.relist_panes(|_| true);
+                    }
+                },
+                default: Some(|s| s.native_executable_icons),
+            },
+        },
         SettingDef {
             id: "font-family",
             category: Category::Appearance,
@@ -1480,33 +1499,69 @@ pub(crate) static SETTINGS: LazyLock<Vec<SettingDef>> = LazyLock::new(|| {
         link!("icons8", AtlasIcon::Image, "sp_icons8", Some("settings_icons_by"), "icons iconos icons8 credits creditos", "https://icons8.com"),
     ];
     #[cfg(windows)]
-    list.insert(
-        2,
-        SettingDef {
-            id: "win-e",
-            category: Category::General,
-            icon: AtlasIcon::Keyboard,
-            title: "settings_win_e",
-            desc: Some("sp_win_e_desc"),
-            keywords: "win+e explorer explorador default predeterminado windows",
-            control: Control::Toggle {
-                get: |app| app.win_e_enabled,
-                set: |app, on| {
-                    if app.win_e_enabled == on {
-                        return;
-                    }
-                    match atlas_win_space::integration::set_win_e_enabled(on) {
-                        Ok(()) => app.win_e_enabled = on,
-                        Err(error) => app.toast_error(
-                            rust_i18n::t!("settings_win_e_error", error = error.to_string())
-                                .into_owned(),
-                        ),
-                    }
+    {
+        list.insert(
+            2,
+            SettingDef {
+                id: "win-e",
+                category: Category::General,
+                icon: AtlasIcon::Keyboard,
+                title: "settings_win_e",
+                desc: Some("sp_win_e_desc"),
+                keywords: "win+e explorer explorador default predeterminado windows file manager",
+                control: Control::Toggle {
+                    get: |app| app.win_e_enabled,
+                    set: |app, on| {
+                        if app.win_e_enabled == on {
+                            return;
+                        }
+                        match atlas_win_space::integration::set_win_e_enabled(on) {
+                            Ok(()) => app.win_e_enabled = on,
+                            Err(error) => app.toast_error(
+                                rust_i18n::t!("settings_win_e_error", error = error.to_string())
+                                    .into_owned(),
+                            ),
+                        }
+                    },
+                    default: None,
                 },
-                default: None,
             },
-        },
-    );
+        );
+        if !atlas_win_space::integration::is_packaged() {
+            list.insert(
+                3,
+                SettingDef {
+                    id: "default-folder-handler",
+                    category: Category::General,
+                    icon: AtlasIcon::Folder,
+                    title: "settings_default_folder_handler",
+                    desc: Some("sp_default_folder_handler_desc"),
+                    keywords: "default file manager folders open predeterminado carpetas explorer explorador windows",
+                    control: Control::Toggle {
+                        get: |app| app.default_folder_enabled,
+                        set: |app, on| {
+                            if app.default_folder_enabled == on {
+                                return;
+                            }
+                            match atlas_win_space::integration::set_default_folder_handler_enabled(
+                                on,
+                            ) {
+                                Ok(()) => app.default_folder_enabled = on,
+                                Err(error) => app.toast_error(
+                                    rust_i18n::t!(
+                                        "settings_default_folder_handler_error",
+                                        error = error.to_string()
+                                    )
+                                    .into_owned(),
+                                ),
+                            }
+                        },
+                        default: None,
+                    },
+                },
+            );
+        }
+    }
     #[cfg(target_os = "linux")]
     list.insert(
         2,

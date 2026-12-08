@@ -30,6 +30,11 @@ use std::path::PathBuf;
 /// Shared height of the three floating capsules (filter, branch, controls).
 const PILL_HEIGHT: f32 = 30.;
 
+/// Vertical clearance reserved below file listings so the last rows can scroll
+/// completely clear of the floating filter/controls capsules (8px bottom inset
+/// + 30px capsule height + 10px breathing room, scaled by UI zoom).
+pub(crate) const FLOATING_CHROME_BOTTOM_CLEARANCE: f32 = 48.;
+
 impl App {
     #[allow(dead_code)]
     pub(crate) fn render_floating_search_pill(&self, cx: &mut Context<Self>) -> AnyElement {

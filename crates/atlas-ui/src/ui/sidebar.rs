@@ -779,6 +779,35 @@ fn atlas_launcher_content(
                 .command_shortcut_keystroke("sys.settings"),
             colors,
         ))
+        .when(cfg!(any(windows, target_os = "linux")), |s| {
+            #[cfg(windows)]
+            let (label_key, setting_id, active) = (
+                "settings_win_e",
+                "win-e",
+                app_entity.read(cx).win_e_enabled,
+            );
+            #[cfg(target_os = "linux")]
+            let (label_key, setting_id, active) = (
+                "settings_default_fm",
+                "default-file-manager",
+                app_entity.read(cx).win_e_enabled,
+            );
+            #[cfg(not(any(windows, target_os = "linux")))]
+            let (label_key, setting_id, active) = ("settings_win_e", "win-e", false);
+            s.child(atlas_launcher_row(
+                app.clone(),
+                popover.clone(),
+                "atlas-launcher-default-fm",
+                AtlasIcon::Folder,
+                rust_i18n::t!(label_key).to_string(),
+                active.then(|| rust_i18n::t!("sp_active").to_string()),
+                false,
+                false,
+                Some(Action::ToggleSetting(setting_id)),
+                None,
+                colors,
+            ))
+        })
         .child(atlas_launcher_row(
             app.clone(),
             popover.clone(),

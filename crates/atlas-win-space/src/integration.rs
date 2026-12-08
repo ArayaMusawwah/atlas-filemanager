@@ -7,7 +7,10 @@
 mod win_e_helper;
 
 use std::{
+    ffi::OsStr,
     io,
+    mem::size_of,
+    os::windows::ffi::OsStrExt,
     path::Path,
     ptr::{null, null_mut},
 };
@@ -20,6 +23,8 @@ const RESTORE_WIN_E_ARG: &str = "--atlas-restore-win-e";
 const TARGET: &str =
     r"Software\Classes\CLSID\{52205fd8-5dfb-447d-801a-d0b52f2e83e1}\shell\opennewwindow\command";
 const BACKUP: &str = r"Software\Atlas\Integration\WinE";
+const FOLDER_TARGET: &str = r"Software\Classes\Directory\shell\open\command";
+const FOLDER_BACKUP: &str = r"Software\Atlas\Integration\FolderOpen";
 const DELEGATE: &str = "DelegateExecute";
 
 struct Key(HKEY);
@@ -49,6 +54,9 @@ impl Value {
 }
 fn wide(text: &str) -> Vec<u16> {
     text.encode_utf16().chain(Some(0)).collect()
+}
+fn wide_os(text: &OsStr) -> Vec<u16> {
+    text.encode_wide().chain(Some(0)).collect()
 }
 fn check(code: u32) -> io::Result<()> {
     if code == ERROR_SUCCESS {
@@ -143,7 +151,7 @@ impl Key {
         }
     }
 }
-fn command(executable: &Path) -> io::Result<Value> {
+fn command_with_args(executable: &Path, args: Option<&str>) -> io::Result<Value> {
     let text = executable.to_str().ok_or_else(|| {
         io::Error::new(
             io::ErrorKind::InvalidInput,
@@ -156,7 +164,14 @@ fn command(executable: &Path) -> io::Result<Value> {
             "Invalid executable path",
         ));
     }
-    Ok(Value::text(&format!("\"{text}\"")))
+    Ok(match args {
+        Some(args) => Value::text(&format!("\"{text}\" {args}")),
+        None => Value::text(&format!("\"{text}\"")),
+    })
+}
+#[cfg(test)]
+fn command(executable: &Path) -> io::Result<Value> {
+    command_with_args(executable, None)
 }
 fn save_original(backup: &Key, name: &str, original: Option<&Value>) -> io::Result<()> {
     // One binary value preserves both the native registry type and raw bytes.
@@ -213,14 +228,50 @@ pub fn set_win_e_enabled(enabled: bool) -> io::Result<()> {
     if is_packaged() {
         return win_e_helper::set_packaged_win_e_enabled(enabled);
     }
-    set_enabled_at(TARGET, BACKUP, &std::env::current_exe()?, enabled)
+    set_enabled_at(TARGET, BACKUP, &std::env::current_exe()?, None, enabled)
+}
+
+/// True when unpackaged Atlas currently owns `HKCU\Software\Classes\Directory\shell\open\command`
+/// so double-clicking filesystem folders opens them in Atlas. Always `false` for packaged MSIX
+/// builds, which never write outside package storage.
+pub fn default_folder_handler_enabled() -> io::Result<bool> {
+    if is_packaged() {
+        return Ok(false);
+    }
+    let (Some(target), Some(backup)) = (
+        Key::open(FOLDER_TARGET, false)?,
+        Key::open(FOLDER_BACKUP, false)?,
+    ) else {
+        return Ok(false);
+    };
+    owned(&target, &backup)
+}
+
+/// Toggle unpackaged per-user `Directory\shell\open\command` integration so
+/// opening folders on the desktop launches Atlas. Keeps Control Panel, Recycle
+/// Bin, and virtual shell folders (`Folder`) untouched, and restores the prior
+/// registry values (or deletes the empty key) when turned off or uninstalled.
+pub fn set_default_folder_handler_enabled(enabled: bool) -> io::Result<()> {
+    if is_packaged() {
+        return Err(io::Error::new(
+            io::ErrorKind::Unsupported,
+            "Default folder replacement is unavailable in the Microsoft Store package",
+        ));
+    }
+    set_enabled_at(
+        FOLDER_TARGET,
+        FOLDER_BACKUP,
+        &std::env::current_exe()?,
+        Some("\"%1\""),
+        enabled,
+    )
 }
 
 /// Must run before GUI/logging initialization in `atlas.exe`.
 /// Handles:
 /// - `--atlas-win-e-helper`: packaged MSIX Win+E shortcut listener.
 /// - `--atlas-restore-win-e`: unpackaged Inno uninstall cleanup that restores
-///   the original Win+E registry command if Atlas still owns it.
+///   the original Win+E and Directory-open registry commands if Atlas owns them.
 pub fn try_run_helper() -> bool {
     let Some(first) = std::env::args_os().nth(1) else {
         return false;
@@ -232,7 +283,8 @@ pub fn try_run_helper() -> bool {
     if first == RESTORE_WIN_E_ARG {
         if !is_packaged() {
             if let Ok(exe) = std::env::current_exe() {
-                let _ = set_enabled_at(TARGET, BACKUP, &exe, false);
+                let _ = set_enabled_at(TARGET, BACKUP, &exe, None, false);
+                let _ = set_enabled_at(FOLDER_TARGET, FOLDER_BACKUP, &exe, Some("\"%1\""), false);
             }
         }
         return true;
@@ -252,6 +304,7 @@ fn set_enabled_at(
     target_path: &str,
     backup_path: &str,
     executable: &Path,
+    args: Option<&str>,
     enabled: bool,
 ) -> io::Result<()> {
     let backup = Key::open(backup_path, enabled)?;
@@ -263,11 +316,11 @@ fn set_enabled_at(
     if existing_owner && !owned(&target, &backup)? {
         return Err(io::Error::new(
             io::ErrorKind::AlreadyExists,
-            "Win+E was changed by another application; its command was preserved",
+            "Shell command was changed by another application; its command was preserved",
         ));
     }
     if enabled {
-        let command = command(executable)?;
+        let command = command_with_args(executable, args)?;
         if !existing_owner {
             save_original(&backup, "Command", target.get("")?.as_ref())?;
             save_original(&backup, "Delegate", target.get(DELEGATE)?.as_ref())?;
@@ -295,6 +348,13 @@ fn set_enabled_at(
             target.set("", installed.as_ref())?;
             return Err(error);
         }
+        // Close the target handle before optionally removing the empty key so
+        // an empty HKCU\...\command key does not shadow HKLM defaults.
+        let remove_empty_target = old_command.is_none() && old_delegate.is_none();
+        drop(target);
+        if remove_empty_target {
+            let _ = unsafe { RegDeleteKeyW(HKEY_CURRENT_USER, wide(target_path).as_ptr()) };
+        }
         // Only remove our private backup after both original values are restored.
         check(unsafe { RegDeleteTreeW(HKEY_CURRENT_USER, wide(backup_path).as_ptr()) })?;
     }
@@ -310,6 +370,50 @@ pub fn free_unused_com_libraries() {
 
 pub fn double_click_interval_ms() -> u32 {
     unsafe { windows_sys::Win32::UI::Input::KeyboardAndMouse::GetDoubleClickTime() }
+}
+
+/// Open a local file or folder with its default Windows Shell association via
+/// `ShellExecuteExW` on an STA thread (never `cmd /c start`, which spawns a
+/// console intermediary and triggers Windows Photos' "trusted source" warning
+/// on Windows 11 26H2).
+pub fn shell_open_file(path: &Path) -> io::Result<()> {
+    use windows::Win32::System::Com::{
+        CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE,
+    };
+    use windows_sys::Win32::UI::{
+        Shell::{ShellExecuteExW, SEE_MASK_NOASYNC, SHELLEXECUTEINFOW},
+        WindowsAndMessaging::SW_SHOWNORMAL,
+    };
+
+    struct ComGuard(bool);
+    impl Drop for ComGuard {
+        fn drop(&mut self) {
+            if self.0 {
+                unsafe { CoUninitialize() };
+            }
+        }
+    }
+
+    let hr = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE) };
+    let _com = ComGuard(hr.is_ok());
+
+    let file_wide = wide_os(path.as_os_str());
+    let dir_wide = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+        .map(|parent| wide_os(parent.as_os_str()));
+
+    let mut info: SHELLEXECUTEINFOW = unsafe { std::mem::zeroed() };
+    info.cbSize = size_of::<SHELLEXECUTEINFOW>() as u32;
+    info.fMask = SEE_MASK_NOASYNC;
+    info.lpFile = file_wide.as_ptr();
+    info.lpDirectory = dir_wide.as_ref().map_or(null(), |dir| dir.as_ptr());
+    info.nShow = SW_SHOWNORMAL;
+
+    if unsafe { ShellExecuteExW(&mut info) } == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -336,16 +440,44 @@ mod tests {
         };
         target.set("", Some(&original)).unwrap();
         let exe = Path::new(r"C:\Atlas Test\atlas.exe");
-        set_enabled_at(&target_path, &backup_path, exe, true).unwrap();
-        set_enabled_at(&target_path, &backup_path, exe, true).unwrap();
+        set_enabled_at(&target_path, &backup_path, exe, None, true).unwrap();
+        set_enabled_at(&target_path, &backup_path, exe, None, true).unwrap();
         assert_eq!(target.get("").unwrap(), Some(command(exe).unwrap()));
-        set_enabled_at(&target_path, &backup_path, exe, false).unwrap();
+        set_enabled_at(&target_path, &backup_path, exe, None, false).unwrap();
         assert_eq!(target.get("").unwrap(), Some(original));
         assert_eq!(target.get(DELEGATE).unwrap(), None);
-        set_enabled_at(&target_path, &backup_path, exe, true).unwrap();
+        set_enabled_at(&target_path, &backup_path, exe, None, true).unwrap();
         let other = Value::text("other.exe");
         target.set("", Some(&other)).unwrap();
-        assert!(set_enabled_at(&target_path, &backup_path, exe, false).is_err());
+        assert!(set_enabled_at(&target_path, &backup_path, exe, None, false).is_err());
         assert_eq!(target.get("").unwrap(), Some(other));
+    }
+
+    #[test]
+    fn folder_handler_round_trip_cleans_up_created_key() {
+        let root = format!(r"Software\Atlas\Tests\FolderOpen-{}", std::process::id());
+        let target_path = format!(r"{root}\command");
+        let backup_path = format!(r"{root}\backup");
+        struct Cleanup(String);
+        impl Drop for Cleanup {
+            fn drop(&mut self) {
+                unsafe {
+                    RegDeleteTreeW(HKEY_CURRENT_USER, wide(&self.0).as_ptr());
+                }
+            }
+        }
+        let _cleanup = Cleanup(root);
+        let exe = Path::new(r"C:\Atlas Test\atlas.exe");
+        set_enabled_at(&target_path, &backup_path, exe, Some("\"%1\""), true).unwrap();
+        let opened = Key::open(&target_path, false).unwrap().unwrap();
+        assert_eq!(
+            opened.get("").unwrap(),
+            Some(Value::text(r#""C:\Atlas Test\atlas.exe" "%1""#))
+        );
+        assert_eq!(opened.get(DELEGATE).unwrap(), Some(Value::text("")));
+        drop(opened);
+        set_enabled_at(&target_path, &backup_path, exe, Some("\"%1\""), false).unwrap();
+        assert!(Key::open(&target_path, false).unwrap().is_none());
+        assert!(Key::open(&backup_path, false).unwrap().is_none());
     }
 }

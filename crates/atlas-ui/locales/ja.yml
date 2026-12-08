@@ -1192,3 +1192,8 @@ guide_open_link: "機能ガイドの全編を開く"
 
 vault_driver_external_instructions: "Atlas downloads the official installer and verifies its integrity. Approve the Windows installation prompt; Atlas then retries opening the folder automatically."
 cmd_quick_look_title: "クイックルック"
+settings_native_exec_icons: "実行ファイルに Windows ネイティブアイコンを表示"
+sp_native_exec_icons_desc: "アイコンテーマを維持しつつ、.exe・.lnk・.ico・.url・インストーラーには Windows のネイティブアイコンを表示します。"
+settings_default_folder_handler: "フォルダーを既定で Atlas で開く"
+sp_default_folder_handler_desc: "デスクトップのフォルダーをダブルクリックするとエクスプローラーの代わりに Atlas が開きます（元に戻せます）。"
+settings_default_folder_handler_error: "既定のフォルダーハンドラーを変更できませんでした: %{error}"

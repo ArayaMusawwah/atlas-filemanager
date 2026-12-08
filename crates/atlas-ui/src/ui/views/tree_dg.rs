@@ -1275,7 +1275,12 @@ impl App {
             };
 
             let count = rows.len();
-            let total_height = count as f32 * row_h;
+            let bottom_clearance = if count > 0 {
+                crate::ui::chrome::FLOATING_CHROME_BOTTOM_CLEARANCE * zoom_scale
+            } else {
+                0.0
+            };
+            let total_height = count as f32 * row_h + bottom_clearance;
             let max_scroll = self.file_scroll_max(total_height, viewport_h);
             if crate::ui::dg::scroll::apply_deferred(&scroll, true, viewport_h, max_scroll, |row| {
                 (row < count).then(|| (row as f32 * row_h, row_h))

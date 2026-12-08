@@ -1192,3 +1192,8 @@ guide_open_link: "Öppna den fullständiga funktionsguiden"
 
 vault_driver_external_instructions: "Atlas downloads the official installer and verifies its integrity. Approve the Windows installation prompt; Atlas then retries opening the folder automatically."
 cmd_quick_look_title: "Snabbvisning (Quick Look)"
+settings_native_exec_icons: "Inbyggda Windows-ikoner för körbara filer"
+sp_native_exec_icons_desc: "Behåll ditt ikontema, men visa Windows-ikoner för .exe, .lnk, .ico, .url och installationsfiler."
+settings_default_folder_handler: "Öppna mappar i Atlas som standard"
+sp_default_folder_handler_desc: "Dubbelklick på en mapp på skrivbordet öppnar Atlas istället för Utforskaren (återställbart)."
+settings_default_folder_handler_error: "Kunde inte ändra standardhanterare för mappar: %{error}"

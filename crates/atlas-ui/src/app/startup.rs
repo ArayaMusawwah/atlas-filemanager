@@ -754,21 +754,31 @@ impl App {
         {
             let probe_rt = rt.clone();
             cx.spawn(async move |this, cx| {
-                let enabled = probe_rt
+                let (enabled, folder_enabled) = probe_rt
                     .spawn_blocking(|| {
                         #[cfg(windows)]
                         {
-                            atlas_win_space::integration::win_e_enabled().unwrap_or(false)
+                            (
+                                atlas_win_space::integration::win_e_enabled().unwrap_or(false),
+                                atlas_win_space::integration::default_folder_handler_enabled()
+                                    .unwrap_or(false),
+                            )
                         }
                         #[cfg(target_os = "linux")]
                         {
-                            atlas_core::fs::default_file_manager::is_default()
+                            (atlas_core::fs::default_file_manager::is_default(), false)
                         }
                     })
                     .await
-                    .unwrap_or(false);
+                    .unwrap_or((false, false));
                 let _ = this.update(cx, |app, _cx| {
                     app.win_e_enabled = enabled;
+                    #[cfg(windows)]
+                    {
+                        app.default_folder_enabled = folder_enabled;
+                    }
+                    #[cfg(not(windows))]
+                    let _ = folder_enabled;
                 });
                 #[cfg(windows)]
                 {
@@ -1010,6 +1020,8 @@ impl App {
             typed_selection: None,
             #[cfg(any(windows, target_os = "linux"))]
             win_e_enabled: false,
+            #[cfg(windows)]
+            default_folder_enabled: false,
             preview_delay: Default::default(),
             details_column_order: details_prefs.order,
             col_resize: None,

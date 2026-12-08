@@ -1452,21 +1452,23 @@ impl App {
             return false;
         }
 
+        let clearance = crate::ui::chrome::FLOATING_CHROME_BOTTOM_CLEARANCE;
         let row_top = pad + bands.row_top(row, row_pitch);
         let row_bottom = row_top + row_h;
-        let content_h = pad * 2.0 + row_count as f32 * row_pitch - gap + bands.total();
+        let content_h = pad * 2.0 + row_count as f32 * row_pitch - gap + bands.total() + clearance;
         let max_scroll = self.file_scroll_max(content_h, viewport_h);
+        let visible_h = (viewport_h - clearance).max(row_h);
         let offset = base.offset();
         let current_top = (-f32::from(offset.y)).max(0.0);
         let target = match strategy {
             gpui::ScrollStrategy::Top => row_top,
-            gpui::ScrollStrategy::Center => row_top - (viewport_h - row_h) * 0.5,
-            gpui::ScrollStrategy::Bottom => row_bottom - viewport_h,
+            gpui::ScrollStrategy::Center => row_top - (visible_h - row_h) * 0.5,
+            gpui::ScrollStrategy::Bottom => row_bottom - visible_h,
             gpui::ScrollStrategy::Nearest => {
                 if row_top < current_top {
                     row_top
-                } else if row_bottom > current_top + viewport_h {
-                    row_bottom - viewport_h
+                } else if row_bottom > current_top + visible_h {
+                    row_bottom - visible_h
                 } else {
                     current_top
                 }
@@ -1512,21 +1514,23 @@ impl App {
             return false;
         }
 
+        let clearance = crate::ui::chrome::FLOATING_CHROME_BOTTOM_CLEARANCE;
         let row_top = row as f32 * row_pitch;
         let row_bottom = row_top + row_pitch;
-        let content_h = row_count as f32 * row_pitch;
+        let content_h = row_count as f32 * row_pitch + clearance;
         let max_scroll = self.file_scroll_max(content_h, viewport_h);
+        let visible_h = (viewport_h - clearance).max(row_pitch);
         let offset = base.offset();
         let current_top = (-f32::from(offset.y)).max(0.0);
         let target = match strategy {
             gpui::ScrollStrategy::Top => row_top,
-            gpui::ScrollStrategy::Center => row_top - (viewport_h - row_pitch) * 0.5,
-            gpui::ScrollStrategy::Bottom => row_bottom - viewport_h,
+            gpui::ScrollStrategy::Center => row_top - (visible_h - row_pitch) * 0.5,
+            gpui::ScrollStrategy::Bottom => row_bottom - visible_h,
             gpui::ScrollStrategy::Nearest => {
                 if row_top < current_top {
                     row_top
-                } else if row_bottom > current_top + viewport_h {
-                    row_bottom - viewport_h
+                } else if row_bottom > current_top + visible_h {
+                    row_bottom - visible_h
                 } else {
                     current_top
                 }

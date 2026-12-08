@@ -101,6 +101,23 @@ impl App {
         }
     }
 
+    /// True when this specific entry should display its native Windows Shell icon.
+    /// In mixed mode (`native_executable_icons`), executables and shortcuts use
+    /// their embedded Windows icon even while an icon theme is active.
+    #[cfg(target_os = "windows")]
+    pub(crate) fn uses_native_icon_for_entry(
+        &self,
+        kind: &FileKind,
+        extension: Option<&str>,
+    ) -> bool {
+        if self.native_file_icons() {
+            return true;
+        }
+        !matches!(kind, FileKind::Dir)
+            && self.state.settings.native_executable_icons
+            && extension.is_some_and(atlas_model::settings::is_native_executable_ext)
+    }
+
     pub(crate) fn file_icon_ref_for_path(path: PathBuf, is_dir: bool) -> FileIconRef {
         let kind = if is_dir {
             FileKind::Dir
@@ -127,7 +144,7 @@ impl App {
         extension: Option<&str>,
     ) -> FileIcon {
         #[cfg(target_os = "windows")]
-        if self.native_file_icons() {
+        if self.uses_native_icon_for_entry(kind, extension) {
             let tex = if matches!(kind, FileKind::Dir) {
                 self.shell_folder_icon()
             } else {
@@ -165,7 +182,7 @@ impl App {
             }
         }
         #[cfg(target_os = "windows")]
-        if !matches!(kind, FileKind::Dir) && self.native_file_icons() {
+        if !matches!(kind, FileKind::Dir) && self.uses_native_icon_for_entry(kind, extension) {
             if let Some(tex) = self.shell_type_icon(path) {
                 return FileIcon::IconTexture(IconTexture::Multi(tex));
             }
@@ -179,7 +196,7 @@ impl App {
 
     pub(crate) fn maybe_request_file_icon(&mut self, file: &FileIconRef) {
         #[cfg(target_os = "windows")]
-        if self.native_file_icons() {
+        if self.uses_native_icon_for_entry(&file.kind, file.extension.as_deref()) {
             if matches!(file.kind, FileKind::Dir) {
                 self.request_shell_folder_icon();
             } else {

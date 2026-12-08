@@ -232,14 +232,21 @@ impl App {
             if height <= 1.0 || row >= count {
                 return false;
             }
+            let clearance = if count > 0 {
+                crate::ui::chrome::FLOATING_CHROME_BOTTOM_CLEARANCE
+            } else {
+                0.0
+            };
+            let content_h = count as f32 * row_h + clearance;
+            let visible_h = (height - clearance).max(row_h);
             let offset = base.offset();
             let current = (-f32::from(offset.y)).max(0.0);
             let target = keyboard_target(
                 row as f32 * row_h,
                 row_h,
-                height,
+                visible_h,
                 current,
-                self.file_scroll_max(count as f32 * row_h, height),
+                self.file_scroll_max(content_h, height),
             );
             if (target - current).abs() > 0.5 {
                 self.set_keyboard_scroll_offset(&base, gpui::point(offset.x, gpui::px(-target)));
@@ -331,12 +338,18 @@ impl App {
         }
         let offset = base.offset();
         let current = (-f32::from(if horizontal { offset.x } else { offset.y })).max(0.0);
+        let clearance = if horizontal || content <= 0.0 {
+            0.0
+        } else {
+            crate::ui::chrome::FLOATING_CHROME_BOTTOM_CLEARANCE
+        };
         let max = if horizontal {
             (content - viewport).max(0.0)
         } else {
-            self.file_scroll_max(content, viewport)
+            self.file_scroll_max(content + clearance, viewport)
         };
-        let target = keyboard_target(start, len, viewport, current, max);
+        let reveal_viewport = (viewport - clearance).max(len);
+        let target = keyboard_target(start, len, reveal_viewport, current, max);
         if (target - current).abs() > 0.5 {
             let target = if horizontal {
                 gpui::point(gpui::px(-target), offset.y)

@@ -1192,3 +1192,8 @@ guide_open_link: "Abrir o guia completo de recursos"
 
 vault_driver_external_instructions: "Atlas downloads the official installer and verifies its integrity. Approve the Windows installation prompt; Atlas then retries opening the folder automatically."
 cmd_quick_look_title: "Visualização rápida (Quick Look)"
+settings_native_exec_icons: "Ícones nativos do Windows para executáveis"
+sp_native_exec_icons_desc: "Mantém o tema de ícones, mas exibe ícones nativos do Windows para .exe, .lnk, .ico, .url e instaladores."
+settings_default_folder_handler: "Abrir pastas no Atlas por padrão"
+sp_default_folder_handler_desc: "Clicar duas vezes em uma pasta na área de trabalho abre o Atlas em vez do Explorador (reversível)."
+settings_default_folder_handler_error: "Não foi possível alterar o gerenciador padrão de pastas: %{error}"

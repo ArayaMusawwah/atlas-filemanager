@@ -1192,3 +1192,8 @@ guide_open_link: "打开完整功能指南"
 
 vault_driver_external_instructions: "Atlas downloads the official installer and verifies its integrity. Approve the Windows installation prompt; Atlas then retries opening the folder automatically."
 cmd_quick_look_title: "快速预览 (Quick Look)"
+settings_native_exec_icons: "可执行文件使用 Windows 原生图标"
+sp_native_exec_icons_desc: "保留图标主题，但对 .exe、.lnk、.ico、.url 和安装程序显示 Windows 原生图标。"
+settings_default_folder_handler: "默认使用 Atlas 打开文件夹"
+sp_default_folder_handler_desc: "双击桌面文件夹时使用 Atlas 而不是文件资源管理器打开（可随时还原）。"
+settings_default_folder_handler_error: "无法更改默认文件夹打开方式：%{error}"

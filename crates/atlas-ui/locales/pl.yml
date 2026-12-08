@@ -1192,3 +1192,8 @@ guide_open_link: "Otwórz pełny przewodnik po funkcjach"
 
 vault_driver_external_instructions: "Atlas downloads the official installer and verifies its integrity. Approve the Windows installation prompt; Atlas then retries opening the folder automatically."
 cmd_quick_look_title: "Szybki podgląd (Quick Look)"
+settings_native_exec_icons: "Natywne ikony Windows dla plików wykonywalnych"
+sp_native_exec_icons_desc: "Zachowaj motyw ikon, ale pokazuj natywne ikony Windows dla .exe, .lnk, .ico, .url i instalatorów."
+settings_default_folder_handler: "Domyślnie otwieraj foldery w Atlas"
+sp_default_folder_handler_desc: "Dwukrotne kliknięcie folderu na pulpicie otwiera Atlas zamiast Eksploratora (odwracalne)."
+settings_default_folder_handler_error: "Nie udało się zmienić domyślnej obsługi folderów: %{error}"

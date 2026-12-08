@@ -1192,3 +1192,8 @@ guide_open_link: "전체 기능 가이드 열기"
 
 vault_driver_external_instructions: "Atlas downloads the official installer and verifies its integrity. Approve the Windows installation prompt; Atlas then retries opening the folder automatically."
 cmd_quick_look_title: "빠른 미리 보기 (Quick Look)"
+settings_native_exec_icons: "실행 파일에 기본 Windows 아이콘 표시"
+sp_native_exec_icons_desc: "아이콘 테마를 유지하면서 .exe, .lnk, .ico, .url 및 설치 파일에는 기본 Windows 아이콘을 표시합니다."
+settings_default_folder_handler: "폴더를 기본적으로 Atlas에서 열기"
+sp_default_folder_handler_desc: "바탕 화면 폴더를 두 번 클릭하면 파일 탐색기 대신 Atlas가 열립니다(되돌릴 수 있음)."
+settings_default_folder_handler_error: "기본 폴더 처리기를 변경할 수 없습니다: %{error}"

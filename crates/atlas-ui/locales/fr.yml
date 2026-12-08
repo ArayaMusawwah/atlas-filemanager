@@ -1382,3 +1382,8 @@ crash_report_failed: "Impossible d’envoyer le rapport. Vérifiez votre connexi
 crash_report_none: "Aucun rapport de plantage pour la dernière session."
 crash_report_already_sent: "Ce rapport a déjà été envoyé."
 cmd_quick_look_title: "Aperçu rapide (Quick Look)"
+settings_native_exec_icons: "Icônes Windows natives pour les exécutables"
+sp_native_exec_icons_desc: "Conserve le thème d'icônes, mais affiche les icônes natives de Windows pour .exe, .lnk, .ico, .url et les installateurs."
+settings_default_folder_handler: "Ouvrir les dossiers dans Atlas par défaut"
+sp_default_folder_handler_desc: "Un double-clic sur un dossier du bureau ouvre Atlas au lieu de l'Explorateur (réversible)."
+settings_default_folder_handler_error: "Impossible de modifier le gestionnaire de dossiers par défaut : %{error}"

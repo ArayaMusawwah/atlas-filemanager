@@ -3,6 +3,22 @@ const fn default_thumbnail_cache_mb() -> usize {
     256
 }
 
+const fn default_true() -> bool {
+    true
+}
+
+/// Extensions whose Windows Shell icon is embedded per file (executables,
+/// shortcuts, icons, installers). Used by the mixed icon mode so icon themes
+/// keep styling ordinary files while apps and shortcuts stay recognizable.
+pub const DEFAULT_NATIVE_ICON_EXTENSIONS: &[&str] =
+    &["exe", "lnk", "ico", "url", "msi", "scr", "cur", "cpl"];
+
+pub fn is_native_executable_ext(ext: &str) -> bool {
+    DEFAULT_NATIVE_ICON_EXTENSIONS
+        .iter()
+        .any(|candidate| ext.eq_ignore_ascii_case(candidate))
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize, Default)]
 pub enum CharacterKeyAction {
     #[default]
@@ -142,6 +158,11 @@ pub struct Settings {
     pub getting_started_seen: bool,
     pub vim_mode: bool,
     pub icon_style: IconStyle,
+    /// On Windows, keep using the active icon theme for ordinary files while
+    /// showing native embedded Windows icons for executables and shortcuts
+    /// (`.exe`, `.lnk`, `.ico`, `.url`, `.msi`, `.scr`, `.cur`, `.cpl`).
+    #[serde(default = "default_true")]
+    pub native_executable_icons: bool,
     /// Convert / Actions radial menu preferences.
     pub ring: RingPrefs,
 }
@@ -271,6 +292,7 @@ impl Default for Settings {
             scroll_overscroll: 0.0,
             character_key_action: CharacterKeyAction::TypeInFilter,
             icon_style: IconStyle::Auto,
+            native_executable_icons: true,
             filter_sticky: false,
             thumbnail_cache_mb: default_thumbnail_cache_mb(),
             show_hidden: false,

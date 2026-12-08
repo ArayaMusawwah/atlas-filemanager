@@ -1239,3 +1239,8 @@ guide_open_link: "Apri la guida completa alle funzionalità"
 
 vault_driver_external_instructions: "Atlas downloads the official installer and verifies its integrity. Approve the Windows installation prompt; Atlas then retries opening the folder automatically."
 cmd_quick_look_title: "Anteprima rapida (Quick Look)"
+settings_native_exec_icons: "Icone native di Windows per gli eseguibili"
+sp_native_exec_icons_desc: "Mantiene il tema icone, ma mostra le icone native di Windows per .exe, .lnk, .ico, .url e programmi di installazione."
+settings_default_folder_handler: "Apri le cartelle in Atlas per impostazione predefinita"
+sp_default_folder_handler_desc: "Il doppio clic su una cartella sul desktop apre Atlas invece di Esplora file (reversibile)."
+settings_default_folder_handler_error: "Impossibile modificare il gestore cartelle predefinito: %{error}"

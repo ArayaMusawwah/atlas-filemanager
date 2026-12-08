@@ -986,6 +986,9 @@ impl App {
                     if atlas_core::vault::is_private_path(&path) {
                         continue;
                     }
+                    #[cfg(windows)]
+                    let _ = atlas_win_space::integration::shell_open_file(&path);
+                    #[cfg(not(windows))]
                     let _ = open::that(path);
                 }
             })

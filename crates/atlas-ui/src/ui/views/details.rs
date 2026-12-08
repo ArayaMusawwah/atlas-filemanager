@@ -305,7 +305,12 @@ impl App {
             font_size,
         );
 
-        let total_height = count as f32 * row_h;
+        let bottom_clearance = if count > 0 {
+            crate::ui::chrome::FLOATING_CHROME_BOTTOM_CLEARANCE * zoom_scale
+        } else {
+            0.0
+        };
+        let total_height = count as f32 * row_h + bottom_clearance;
         let inner = if count == 0 {
             let msg = self.empty_pane_message(pane_id, rust_i18n::t!("empty_folder").into_owned());
             v_flex()

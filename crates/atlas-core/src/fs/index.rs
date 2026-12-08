@@ -149,6 +149,41 @@ pub fn prioritize_folders(folders: &mut [PathBuf], current: Option<&Path>) {
     });
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum FolderKind {
+    Directory,
+    #[cfg(windows)]
+    Link,
+}
+
+fn classify_folder_entry(entry: &std::fs::DirEntry) -> Option<FolderKind> {
+    let kind = entry.file_type().ok()?;
+    if kind.is_dir() && !kind.is_symlink() {
+        return Some(FolderKind::Directory);
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::{FileTypeExt, MetadataExt};
+        const FILE_ATTRIBUTE_HIDDEN: u32 = 0x2;
+        const FILE_ATTRIBUTE_SYSTEM: u32 = 0x4;
+
+        if kind.is_symlink() || kind.is_symlink_dir() {
+            // Follow user-created directory junctions/symlinks (e.g.
+            // `C:\Users\me\developer -> F:\developer`) while skipping Windows
+            // legacy compatibility junctions marked Hidden or System
+            // (`Application Data`, `My Documents`, `Local Settings`...).
+            let attrs = entry.metadata().ok()?.file_attributes();
+            if attrs & (FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM) != 0 {
+                return None;
+            }
+            if std::fs::metadata(entry.path()).is_ok_and(|target| target.is_dir()) {
+                return Some(FolderKind::Link);
+            }
+        }
+    }
+    None
+}
+
 fn index_tree(
     root: &Path,
     max_depth: usize,
@@ -163,6 +198,10 @@ fn index_tree(
     // git/pexer must not wait behind every deep subtree that sorts before it.
     inject_folder(root.to_path_buf(), home, seen, injector);
     let mut pending = VecDeque::from([(root.to_path_buf(), 0_usize)]);
+    #[cfg(windows)]
+    let mut visited_link_targets: HashSet<PathBuf> = std::fs::canonicalize(root)
+        .into_iter()
+        .collect();
     while let Some((directory, depth)) = pending.pop_front() {
         if depth >= max_depth || seen.len() >= limit {
             continue;
@@ -175,30 +214,48 @@ fn index_tree(
         let Ok(children) = std::fs::read_dir(&directory) else {
             continue;
         };
-        let mut folders: Vec<_> = children
+        let mut folders: Vec<(PathBuf, FolderKind)> = children
             .flatten()
-            .filter(|entry| {
-                entry
-                    .file_type()
-                    .is_ok_and(|kind| kind.is_dir() && !kind.is_symlink())
+            .filter_map(|entry| {
+                let kind = classify_folder_entry(&entry)?;
+                let path = entry.path();
+                (!is_hidden(&path)).then_some((path, kind))
             })
-            .map(|entry| entry.path())
-            .filter(|path| !is_hidden(path))
             .collect();
-        folders.sort();
-        for folder in folders {
-            // `file_type` above already proved it is a directory: skip the
-            // extra stat, which is a network round trip on WSL shares.
+        folders.sort_by(|left, right| left.0.cmp(&right.0));
+        #[cfg(windows)]
+        let mut canonical_directory: Option<Option<PathBuf>> = None;
+        for (folder, kind) in folders {
+            // `classify_folder_entry` above already proved it is a directory:
+            // skip the extra stat, which is a network round trip on WSL shares.
             inject_known_folder(folder.clone(), home, seen, injector);
             // Massive trees (target, node_modules, /usr…) stay findable by name
             // but are never descended into.
-            if !folder
+            if folder
                 .file_name()
                 .and_then(|n| n.to_str())
                 .is_some_and(prune)
             {
-                pending.push_back((folder, depth + 1));
+                continue;
             }
+            #[cfg(windows)]
+            if kind == FolderKind::Link {
+                let Ok(target) = std::fs::canonicalize(&folder) else {
+                    continue;
+                };
+                let current = canonical_directory
+                    .get_or_insert_with(|| std::fs::canonicalize(&directory).ok());
+                if current
+                    .as_ref()
+                    .is_some_and(|dir| dir.starts_with(&target))
+                    || !visited_link_targets.insert(target)
+                {
+                    continue;
+                }
+            }
+            #[cfg(not(windows))]
+            let _ = kind;
+            pending.push_back((folder, depth + 1));
         }
     }
 }
@@ -463,6 +520,63 @@ mod tests {
         let etc = Path::new(r"\\wsl.localhost\Arch\etc\systemd");
         assert_eq!(wsl_home_of(etc), wsl_distro_root(etc));
         assert_eq!(wsl_distro_root(etc), Path::new(r"\\wsl.localhost\Arch\"));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn user_directory_junctions_are_indexed_without_looping() {
+        let workspace = tempfile::tempdir().unwrap();
+        let home = workspace.path().join("home");
+        let external = workspace.path().join("external");
+        let project = external.join("egui-app");
+        std::fs::create_dir_all(&home).unwrap();
+        std::fs::create_dir_all(&project).unwrap();
+
+        let junction = home.join("developer");
+        let status = std::process::Command::new("cmd")
+            .args([
+                "/C",
+                "mklink",
+                "/J",
+                &junction.to_string_lossy(),
+                &external.to_string_lossy(),
+            ])
+            .status()
+            .unwrap();
+        assert!(status.success(), "mklink /J must succeed");
+
+        let cycle = external.join("back-to-home");
+        let cycle_status = std::process::Command::new("cmd")
+            .args([
+                "/C",
+                "mklink",
+                "/J",
+                &cycle.to_string_lossy(),
+                &home.to_string_lossy(),
+            ])
+            .status()
+            .unwrap();
+        assert!(cycle_status.success(), "cyclic mklink /J must succeed");
+
+        let pool = NucleoPool::new();
+        let mut seen = HashSet::new();
+        index_tree(
+            &home,
+            5,
+            &home,
+            &mut seen,
+            &pool.injector(),
+            usize::MAX,
+            super::is_heavy_dir,
+        );
+        assert!(
+            seen.contains(&junction.join("egui-app")),
+            "folder inside user NTFS junction must be indexed"
+        );
+        assert!(
+            !seen.contains(&junction.join("back-to-home").join("developer")),
+            "cyclic NTFS junction must not loop back into home"
+        );
     }
 
     #[test]

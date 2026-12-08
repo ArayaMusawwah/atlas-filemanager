@@ -1192,3 +1192,8 @@ guide_open_link: "Open de volledige functiegids"
 
 vault_driver_external_instructions: "Atlas downloads the official installer and verifies its integrity. Approve the Windows installation prompt; Atlas then retries opening the folder automatically."
 cmd_quick_look_title: "Snelle weergave (Quick Look)"
+settings_native_exec_icons: "Standaard Windows-pictogrammen voor programma's"
+sp_native_exec_icons_desc: "Behoud je pictogramthema, maar toon native Windows-pictogrammen voor .exe, .lnk, .ico, .url en installers."
+settings_default_folder_handler: "Mappen standaard openen in Atlas"
+sp_default_folder_handler_desc: "Dubbelklikken op een bureaubladmap opent Atlas in plaats van Verkenner (omkeerbaar)."
+settings_default_folder_handler_error: "Kan standaard maphandler niet wijzigen: %{error}"

@@ -1224,7 +1224,11 @@ impl App {
         let content_h = if rows == 0 && bands.is_empty() {
             0.0
         } else {
-            grid_pad_px * 2.0 + rows as f32 * pitch_y - grid_gap_px + bands.total()
+            grid_pad_px * 2.0
+                + rows as f32 * pitch_y
+                - grid_gap_px
+                + bands.total()
+                + crate::ui::chrome::FLOATING_CHROME_BOTTOM_CLEARANCE * zoom_scale
         };
         let max_scroll = self.file_scroll_max(content_h, viewport_h);
         if scroll_y > max_scroll {
@@ -1533,7 +1537,16 @@ impl App {
                 if entry.kind() != FileKind::File {
                     continue;
                 }
-                if windows_theme {
+                #[cfg(target_os = "windows")]
+                let request_native_icon = windows_theme
+                    || (self.state.settings.native_executable_icons
+                        && entry
+                            .extension()
+                            .as_deref()
+                            .is_some_and(atlas_model::settings::is_native_executable_ext));
+                #[cfg(not(target_os = "windows"))]
+                let request_native_icon = windows_theme;
+                if request_native_icon {
                     type_icon_paths.push(entry.path());
                 }
 

@@ -1056,7 +1056,8 @@ impl App {
                     .unwrap_or_else(|| (f32::from(window.viewport_size().width) - 217.0).max(0.0))
             }
         };
-        let rows = list_row_count(viewport_h, pitch);
+        let bottom_clearance = crate::ui::chrome::FLOATING_CHROME_BOTTOM_CLEARANCE * zoom_scale;
+        let rows = list_row_count((viewport_h - bottom_clearance).max(pitch), pitch);
         // Each group opens a fresh column topped by its header cell.
         let group_cells =
             self.grouped_cells(pane_id, atlas_model::grouping::GroupFlow::Columns { rows });
@@ -1325,7 +1326,10 @@ impl App {
                     // Rows per column follow the viewport height; re-render the
                     // pane when a resize changes the column-major flow.
                     let new_w = f32::from(bounds.size.width);
-                    let new_rows = list_row_count(f32::from(bounds.size.height), pitch);
+                    let new_rows = list_row_count(
+                        (f32::from(bounds.size.height) - bottom_clearance).max(pitch),
+                        pitch,
+                    );
                     if new_rows != rows {
                         reflow_view.update(cx, |this, cx| {
                             if let Some(ts) = this.state.tab_states.get_mut(&pane_id) {

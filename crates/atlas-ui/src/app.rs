@@ -440,6 +440,9 @@ pub struct App {
     /// Windows: Win+E opens Atlas. Linux: Atlas is the default file manager.
     #[cfg(any(windows, target_os = "linux"))]
     pub(crate) win_e_enabled: bool,
+    /// Unpackaged Windows: double-clicking folders opens them in Atlas.
+    #[cfg(windows)]
+    pub(crate) default_folder_enabled: bool,
     /// User-facing order for Details metadata columns. Name stays fixed first.
     pub(crate) details_column_order: [DetailsColumn; 3],
     /// Active column-resize drag state (cleared on mouse-up).

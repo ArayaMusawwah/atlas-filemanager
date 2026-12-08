@@ -979,10 +979,14 @@ impl App {
                 self.nucleo.tick();
                 // Publish both sources together. Showing a provisional local page
                 // first would still reorder the rows when the service page arrives.
-                // A new scoped index (or service fallback) has no other source
-                // to answer the query: wait for its walk and matcher to finish,
-                // including the empty-directory case.
-                let local_ready = if scoped.is_some() || service_entries.is_none() {
+                // A new scoped index, a failed service query, or an empty service
+                // reply cannot answer the query on its own: wait for the local walk
+                // and matcher to finish so newly created or unindexed folders still
+                // appear, including the empty-directory case.
+                let service_has_matches = service_entries
+                    .as_ref()
+                    .is_some_and(|(items, _)| !items.is_empty());
+                let local_ready = if scoped.is_some() || !service_has_matches {
                     self.nucleo.is_complete()
                 } else {
                     !self.nucleo.is_pending()

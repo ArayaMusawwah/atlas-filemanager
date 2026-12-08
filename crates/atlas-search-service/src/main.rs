@@ -35,12 +35,13 @@ mod windows_impl {
     use atlas_win_space::ntfs::{self, CheckpointError};
     use mapped_index::MappedVolume;
     use std::cmp::Reverse;
-    use std::collections::{BinaryHeap, HashSet};
+    use std::collections::{BinaryHeap, HashSet, VecDeque};
     use std::ffi::{OsStr, OsString};
     use std::fs;
     use std::io::{self, BufWriter, Write as _};
     use std::mem::size_of;
     use std::os::windows::ffi::OsStrExt;
+    use std::os::windows::fs::MetadataExt;
     use std::path::{Path, PathBuf};
     use std::ptr::null_mut;
     use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -161,25 +162,71 @@ mod windows_impl {
 
     fn install_service() -> anyhow::Result<()> {
         use std::os::windows::process::CommandExt;
+        use windows_service::service::ServiceAccess;
+        use windows_service::service_manager::{ServiceManager, ServiceManagerAccess};
+
         let current_exe = std::env::current_exe()?;
         let path_str = current_exe.to_string_lossy();
-        let status = std::process::Command::new("sc.exe")
-            .args([
-                "create",
-                SERVICE_NAME,
-                "binPath=",
-                &format!("\"{}\"", path_str),
-                "start=",
-                "auto",
-                "DisplayName=",
-                "Atlas Search Service",
-            ])
-            .creation_flags(0x0800_0000)
-            .status()?;
-        if !status.success() {
-            anyhow::bail!("sc.exe create failed with status {status}");
+        let bin_path_arg = format!("\"{path_str}\"");
+
+        let already_exists = ServiceManager::local_computer(
+            None::<&str>,
+            ServiceManagerAccess::CONNECT,
+        )
+        .and_then(|manager| manager.open_service(SERVICE_NAME, ServiceAccess::QUERY_STATUS))
+        .ok();
+
+        if let Some(service) = already_exists {
+            let _ = std::process::Command::new("sc.exe")
+                .args(["stop", SERVICE_NAME])
+                .creation_flags(0x0800_0000)
+                .status();
+            let deadline = Instant::now() + Duration::from_secs(15);
+            while service
+                .query_status()
+                .is_ok_and(|s| s.current_state != ServiceState::Stopped)
+                && Instant::now() < deadline
+            {
+                thread::sleep(Duration::from_millis(50));
+            }
+            drop(service);
+            let status = std::process::Command::new("sc.exe")
+                .args([
+                    "config",
+                    SERVICE_NAME,
+                    "binPath=",
+                    &bin_path_arg,
+                    "start=",
+                    "auto",
+                    "DisplayName=",
+                    "Atlas Search Service",
+                ])
+                .creation_flags(0x0800_0000)
+                .status()?;
+            if !status.success() {
+                anyhow::bail!("sc.exe config failed with status {status}");
+            }
+            eprintln!("Service '{SERVICE_NAME}' updated with start=auto.");
+        } else {
+            let status = std::process::Command::new("sc.exe")
+                .args([
+                    "create",
+                    SERVICE_NAME,
+                    "binPath=",
+                    &bin_path_arg,
+                    "start=",
+                    "auto",
+                    "DisplayName=",
+                    "Atlas Search Service",
+                ])
+                .creation_flags(0x0800_0000)
+                .status()?;
+            if !status.success() {
+                anyhow::bail!("sc.exe create failed with status {status}");
+            }
+            eprintln!("Service '{SERVICE_NAME}' registered with start=auto.");
         }
-        eprintln!("Service '{SERVICE_NAME}' registered with start=auto.");
+
         let start_status = std::process::Command::new("sc.exe")
             .args(["start", SERVICE_NAME])
             .creation_flags(0x0800_0000)
@@ -319,12 +366,13 @@ mod windows_impl {
     fn index_loop(state: &State, stop: &AtomicBool) {
         let data_dir = data_directory();
         let _ = fs::create_dir_all(&data_dir);
+        let mut last_walk_refresh = Instant::now();
         for letter in drive_letters() {
             if stop.load(Ordering::Acquire) {
                 return;
             }
             set_progress(state, letter, SearchBackendStatus::Loading, 0);
-            match load_or_build(letter, &data_dir) {
+            match load_or_build(letter, &data_dir, stop) {
                 Ok(index) => {
                     let count = index.len() as u64;
                     state
@@ -342,48 +390,100 @@ mod windows_impl {
                 ),
             }
         }
+        const WALK_REFRESH_INTERVAL: Duration = Duration::from_secs(15 * 60);
         while !stop.load(Ordering::Acquire) {
+            let mut needs_mft_rebuild = Vec::new();
+            let mut needs_walk_refresh = Vec::new();
+            let refresh_due = last_walk_refresh.elapsed() >= WALK_REFRESH_INTERVAL;
             {
                 let mut volumes = state.volumes.write().unwrap_or_else(|e| e.into_inner());
                 for (letter, index) in volumes.iter_mut() {
                     match replay_mapped(*letter, index) {
-                        Err(error) => match error {
-                            CheckpointError::JournalChanged | CheckpointError::JournalTruncated => {
-                                set_progress(state, *letter, SearchBackendStatus::Loading, 0);
-                                let path = index_path(&data_dir, *letter);
-                                match rebuild(*letter, &path).and_then(|rebuilt| {
-                                    drop(rebuilt);
-                                    MappedVolume::open(&path)
-                                }) {
-                                    Ok(rebuilt) => {
-                                        *index = rebuilt;
-                                        set_progress(
-                                            state,
-                                            *letter,
-                                            SearchBackendStatus::Ready,
-                                            index.len() as u64,
-                                        );
-                                    }
-                                    Err(rebuild_error) => set_progress(
-                                        state,
-                                        *letter,
-                                        SearchBackendStatus::Error(rebuild_error.to_string()),
-                                        0,
-                                    ),
-                                }
+                        Err(CheckpointError::JournalChanged | CheckpointError::JournalTruncated) => {
+                            needs_mft_rebuild.push(*letter);
+                        }
+                        Err(CheckpointError::Io(error)) => {
+                            if index.journal_id == 0 && refresh_due {
+                                needs_walk_refresh.push(*letter);
+                            } else if index.len() == 0 {
+                                set_progress(
+                                    state,
+                                    *letter,
+                                    SearchBackendStatus::Error(error.to_string()),
+                                    0,
+                                );
                             }
-                            CheckpointError::Io(_) => {
-                                if index.len() == 0 {
-                                    set_progress(
-                                        state,
-                                        *letter,
-                                        SearchBackendStatus::Error(error.to_string()),
-                                        0,
-                                    );
-                                }
-                            }
-                        },
+                        }
                         Ok(()) => {}
+                    }
+                }
+            }
+            for letter in needs_mft_rebuild {
+                if stop.load(Ordering::Acquire) {
+                    return;
+                }
+                set_progress(state, letter, SearchBackendStatus::Loading, 0);
+                // Drop the active mmap before MoveFileExW replaces the index file on Windows.
+                {
+                    let mut volumes = state.volumes.write().unwrap_or_else(|e| e.into_inner());
+                    volumes.retain(|(existing, _)| *existing != letter);
+                }
+                let path = index_path(&data_dir, letter);
+                match rebuild(letter, &path).and_then(|rebuilt| {
+                    drop(rebuilt);
+                    MappedVolume::open(&path)
+                }) {
+                    Ok(rebuilt) => {
+                        let count = rebuilt.len() as u64;
+                        state
+                            .volumes
+                            .write()
+                            .unwrap_or_else(|e| e.into_inner())
+                            .push((letter, rebuilt));
+                        set_progress(state, letter, SearchBackendStatus::Ready, count);
+                    }
+                    Err(rebuild_error) => set_progress(
+                        state,
+                        letter,
+                        SearchBackendStatus::Error(rebuild_error.to_string()),
+                        0,
+                    ),
+                }
+            }
+            if !needs_walk_refresh.is_empty() {
+                last_walk_refresh = Instant::now();
+                for letter in needs_walk_refresh {
+                    if stop.load(Ordering::Acquire) {
+                        return;
+                    }
+                    let Some(built) = build_walk_volume_index(letter, stop) else {
+                        return;
+                    };
+                    // Drop the active mmap only right before atomic save + reopen.
+                    let previous = {
+                        let mut volumes = state.volumes.write().unwrap_or_else(|e| e.into_inner());
+                        volumes
+                            .iter()
+                            .position(|(existing, _)| *existing == letter)
+                            .map(|pos| volumes.remove(pos))
+                    };
+                    drop(previous);
+                    match save_and_open_crawl(letter, &data_dir, built) {
+                        Ok(rebuilt) => {
+                            let count = rebuilt.len() as u64;
+                            state
+                                .volumes
+                                .write()
+                                .unwrap_or_else(|e| e.into_inner())
+                                .push((letter, rebuilt));
+                            set_progress(state, letter, SearchBackendStatus::Ready, count);
+                        }
+                        Err(error) => set_progress(
+                            state,
+                            letter,
+                            SearchBackendStatus::Error(error.to_string()),
+                            0,
+                        ),
                     }
                 }
             }
@@ -391,11 +491,27 @@ mod windows_impl {
         }
     }
 
-    fn load_or_build(letter: char, data_dir: &Path) -> anyhow::Result<MappedVolume> {
-        let path = index_path(data_dir, letter);
-        if path.exists() {
+    fn is_permission_denied(error: &anyhow::Error) -> bool {
+        error.chain().any(|cause| {
+            cause
+                .downcast_ref::<io::Error>()
+                .is_some_and(|io_err| io_err.kind() == io::ErrorKind::PermissionDenied)
+        })
+    }
+
+    fn load_or_build(
+        letter: char,
+        data_dir: &Path,
+        stop: &AtomicBool,
+    ) -> anyhow::Result<MappedVolume> {
+        let user_dir = user_data_directory();
+        let candidates = [index_path(data_dir, letter), index_path(&user_dir, letter)];
+        for path in &candidates {
+            if !path.exists() {
+                continue;
+            }
             let load_started = Instant::now();
-            if let Ok(mut index) = MappedVolume::open(&path) {
+            if let Ok(mut index) = MappedVolume::open(path) {
                 let count = index.len();
                 eprintln!(
                     "[{letter}:\\] loaded {count} persisted records in {:.2}s",
@@ -412,8 +528,8 @@ mod windows_impl {
                     }
                     Err(CheckpointError::Io(err)) => {
                         eprintln!(
-                        "[{letter}:\\] continuing with persisted records (USN replay unavailable: {err})"
-                    );
+                            "[{letter}:\\] continuing with persisted records (USN replay unavailable: {err})"
+                        );
                         return Ok(index);
                     }
                     Err(err) => {
@@ -422,6 +538,7 @@ mod windows_impl {
                 }
             }
         }
+        let path = index_path(data_dir, letter);
         // One-time migration from the schema-v1 JSON produced by development builds.
         let legacy = data_dir.join(format!("index-{}.json", letter.to_ascii_uppercase()));
         if let Ok(bytes) = fs::read(&legacy) {
@@ -435,9 +552,160 @@ mod windows_impl {
                 }
             }
         }
-        let index = rebuild(letter, &path)?;
-        drop(index);
-        MappedVolume::open(&path)
+        match rebuild(letter, &path) {
+            Ok(index) => {
+                drop(index);
+                MappedVolume::open(&path)
+            }
+            Err(error) if is_permission_denied(&error) => {
+                eprintln!(
+                    "[{letter}:\\] NTFS MFT access denied (not elevated); falling back to directory crawl"
+                );
+                let Some(index) = build_walk_volume_index(letter, stop) else {
+                    anyhow::bail!("directory crawl cancelled");
+                };
+                save_and_open_crawl(letter, data_dir, index)
+            }
+            Err(error) => Err(error),
+        }
+    }
+
+    fn save_and_open_crawl(
+        letter: char,
+        data_dir: &Path,
+        index: VolumeIndex,
+    ) -> anyhow::Result<MappedVolume> {
+        let primary = index_path(data_dir, letter);
+        match save_index(&index, &primary) {
+            Ok(()) => {
+                drop(index);
+                MappedVolume::open(&primary)
+            }
+            Err(error) if is_permission_denied(&error) => {
+                let fallback_dir = user_data_directory();
+                fs::create_dir_all(&fallback_dir)?;
+                let fallback = index_path(&fallback_dir, letter);
+                save_index(&index, &fallback)?;
+                drop(index);
+                MappedVolume::open(&fallback)
+            }
+            Err(error) => Err(error),
+        }
+    }
+
+    fn is_walk_skipped(name: &str) -> bool {
+        name.eq_ignore_ascii_case("$recycle.bin")
+            || name.eq_ignore_ascii_case("system volume information")
+    }
+
+    fn is_walk_pruned(name: &str) -> bool {
+        matches!(
+            name.to_ascii_lowercase().as_str(),
+            "windows"
+                | "winsxs"
+                | "recovery"
+                | "msocache"
+                | "perflogs"
+                | "node_modules"
+                | "target"
+                | ".git"
+                | "__pycache__"
+                | ".venv"
+                | "venv"
+                | "package cache"
+                | "crashdumps"
+                | "code cache"
+                | "gpucache"
+                | "shader cache"
+                | "dawngraphitecache"
+                | "dawncache"
+        )
+    }
+
+    fn build_walk_volume_index(letter: char, stop: &AtomicBool) -> Option<VolumeIndex> {
+        let root = PathBuf::from(format!("{letter}:\\"));
+        crawl_directory_tree(&format!("{letter}:"), &root, stop)
+    }
+
+    fn crawl_directory_tree(
+        volume_label: &str,
+        root: &Path,
+        stop: &AtomicBool,
+    ) -> Option<VolumeIndex> {
+        const ROOT_ID: u64 = 5;
+        const MAX_WALK_DEPTH: usize = 10;
+        const MAX_WALK_RECORDS: usize = 400_000;
+        const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x0400;
+
+        let started = Instant::now();
+        let mut records = Vec::with_capacity(4_096);
+        records.push(FileRecord {
+            id: ROOT_ID,
+            parent: ROOT_ID,
+            name: String::new(),
+            is_dir: true,
+            size: 0,
+            modified: None,
+        });
+        let mut next_id = ROOT_ID + 1;
+        let mut pending = VecDeque::from([(root.to_path_buf(), ROOT_ID, 0_usize)]);
+
+        while let Some((dir, parent_id, depth)) = pending.pop_front() {
+            if stop.load(Ordering::Acquire) {
+                return None;
+            }
+            if records.len() >= MAX_WALK_RECORDS {
+                break;
+            }
+            let Ok(entries) = fs::read_dir(&dir) else {
+                continue;
+            };
+            for entry in entries.flatten() {
+                if records.len() >= MAX_WALK_RECORDS {
+                    break;
+                }
+                let Ok(file_type) = entry.file_type() else {
+                    continue;
+                };
+                if file_type.is_symlink() {
+                    continue;
+                }
+                let Ok(metadata) = entry.metadata() else {
+                    continue;
+                };
+                if metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0 {
+                    continue;
+                }
+                let name = entry.file_name().to_string_lossy().into_owned();
+                if is_walk_skipped(&name) {
+                    continue;
+                }
+                let is_dir = file_type.is_dir();
+                let id = next_id;
+                next_id += 1;
+                records.push(FileRecord {
+                    id,
+                    parent: parent_id,
+                    name: name.clone(),
+                    is_dir,
+                    size: if is_dir { 0 } else { metadata.len() },
+                    modified: None,
+                });
+                if is_dir && depth < MAX_WALK_DEPTH && !is_walk_pruned(&name) {
+                    pending.push_back((entry.path(), id, depth + 1));
+                }
+            }
+        }
+        eprintln!(
+            "[{volume_label}\\] crawl complete: {} records in {:.2}s",
+            records.len(),
+            started.elapsed().as_secs_f64()
+        );
+        // journal_id = 0 marks a non-MFT snapshot so an elevated service
+        // immediately sees JournalChanged and upgrades to the full NTFS MFT.
+        let mut index = VolumeIndex::new(volume_label.to_owned(), 0, 0, ROOT_ID);
+        index.replace_records(records);
+        Some(index)
     }
 
     fn replay_mapped(letter: char, index: &mut MappedVolume) -> Result<(), CheckpointError> {
@@ -659,7 +927,16 @@ mod windows_impl {
                     .clone(),
             ),
             Ok(ServiceRequest::Search(query)) => {
-                ServiceResponse::Search(execute_search(state, &query))
+                if state
+                    .volumes
+                    .read()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .is_empty()
+                {
+                    ServiceResponse::Error("search index unavailable".into())
+                } else {
+                    ServiceResponse::Search(execute_search(state, &query))
+                }
             }
             Err(error) => ServiceResponse::Error(error.to_string()),
         };
@@ -1247,6 +1524,12 @@ mod windows_impl {
             .join("Atlas")
             .join("Search")
     }
+    fn user_data_directory() -> PathBuf {
+        dirs::data_local_dir()
+            .unwrap_or_else(std::env::temp_dir)
+            .join("Atlas")
+            .join("Search")
+    }
     fn index_path(directory: &Path, letter: char) -> PathBuf {
         directory.join(format!("index-{}.atlasidx", letter.to_ascii_uppercase()))
     }
@@ -1478,6 +1761,70 @@ mod windows_impl {
                 "fzemiskyblock"
             )
             .is_some());
+        }
+
+        #[test]
+        fn directory_crawl_fallback_indexes_projects_and_prunes_heavy_trees() {
+            let stamp = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos();
+            let root = std::env::temp_dir().join(format!(
+                "atlas-search-crawl-{}-{stamp}",
+                std::process::id()
+            ));
+            fs::create_dir_all(root.join("developer").join("egui-app")).unwrap();
+            fs::write(
+                root.join("developer").join("egui-app").join("Cargo.toml"),
+                "[package]",
+            )
+            .unwrap();
+            fs::create_dir_all(root.join("developer").join("node_modules").join("pkg")).unwrap();
+            fs::write(
+                root.join("developer")
+                    .join("node_modules")
+                    .join("pkg")
+                    .join("ignored.js"),
+                "",
+            )
+            .unwrap();
+
+            let stop = AtomicBool::new(false);
+            let index = crawl_directory_tree("F:", &root, &stop).unwrap();
+            assert_eq!(index.journal_id, 0);
+            let idx_path = root.join("index-F.atlasidx");
+            save_index(&index, &idx_path).unwrap();
+            drop(index);
+
+            let state = State::default();
+            state
+                .volumes
+                .write()
+                .unwrap()
+                .push(('F', MappedVolume::open(&idx_path).unwrap()));
+
+            let mut query = SearchQuery::text("egui-app");
+            query.limit = 5;
+            let batch = execute_search(&state, &query);
+            assert!(
+                batch
+                    .results
+                    .iter()
+                    .any(|r| r.path == PathBuf::from(r"F:\developer\egui-app") && r.is_dir),
+                "expected F:\\developer\\egui-app in crawl results, got {:?}",
+                batch.results
+            );
+
+            let mut pruned_query = SearchQuery::text("ignored.js");
+            pruned_query.limit = 5;
+            let pruned_batch = execute_search(&state, &pruned_query);
+            assert!(
+                pruned_batch.results.is_empty(),
+                "files inside node_modules should be pruned during unelevated crawl"
+            );
+
+            drop(state);
+            let _ = fs::remove_dir_all(&root);
         }
     }
 }

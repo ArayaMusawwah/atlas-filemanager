@@ -1205,3 +1205,8 @@ cmd_pane_move_below_title: "Переместить вкладку в нижню�
 cmd_pane_move_desc: "Перемещает текущую вкладку в соседнюю панель; пустая панель закрывается"
 theme_open_folder: "Открыть папку тем"
 cmd_quick_look_title: "Быстрый просмотр (Quick Look)"
+settings_native_exec_icons: "Системные значки Windows для исполняемых файлов"
+sp_native_exec_icons_desc: "Сохраняет тему значков, но показывает родные значки Windows для .exe, .lnk, .ico, .url и установщиков."
+settings_default_folder_handler: "Открывать папки в Atlas по умолчанию"
+sp_default_folder_handler_desc: "Двойной клик по папке на рабочем столе открывает Atlas вместо Проводника (обратимо)."
+settings_default_folder_handler_error: "Не удалось изменить обработчик папок по умолчанию: %{error}"

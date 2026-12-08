@@ -1577,6 +1577,7 @@ impl App {
         self.state.profiles.active().theme.hash(&mut h);
         // Tab icons come from the icon pack and arrive asynchronously.
         std::mem::discriminant(&self.state.settings.icon_style).hash(&mut h);
+        self.state.settings.native_executable_icons.hash(&mut h);
         self.file_icon(&App::file_icon_ref_for_path(
             std::path::PathBuf::new(),
             true,

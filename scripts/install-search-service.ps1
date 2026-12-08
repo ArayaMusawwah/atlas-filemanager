@@ -21,7 +21,14 @@ if (-not (Test-Path $serviceExe)) {
 
 $fullPath = (Get-Item $serviceExe).FullName
 Write-Host "Elevating to register AtlasSearchService as auto-start Windows Service..." -ForegroundColor Cyan
-Start-Process powershell -Verb RunAs -Wait -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Command `"`"$fullPath`" --install; Start-Sleep -Seconds 2`"
+$elevatedCmd = @"
+sc.exe stop AtlasSearchService 2>`$null | Out-Null
+Get-Process -Name atlas-search-service -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+Start-Sleep -Milliseconds 400
+& '$fullPath' --install
+Start-Sleep -Seconds 2
+"@
+Start-Process powershell -Verb RunAs -Wait -ArgumentList "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", $elevatedCmd
 
 Write-Host "Done. Checking service status..." -ForegroundColor Green
 sc.exe query AtlasSearchService

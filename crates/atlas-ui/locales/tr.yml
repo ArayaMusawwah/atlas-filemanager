@@ -1192,3 +1192,8 @@ guide_open_link: "Tüm özellik rehberini aç"
 
 vault_driver_external_instructions: "Atlas downloads the official installer and verifies its integrity. Approve the Windows installation prompt; Atlas then retries opening the folder automatically."
 cmd_quick_look_title: "Hızlı önizleme (Quick Look)"
+settings_native_exec_icons: "Çalıştırılabilir dosyalar için yerel Windows simgeleri"
+sp_native_exec_icons_desc: "Simge temanızı korur, ancak .exe, .lnk, .ico, .url ve yükleyiciler için yerel Windows simgelerini gösterir."
+settings_default_folder_handler: "Klasörleri varsayılan olarak Atlas'ta aç"
+sp_default_folder_handler_desc: "Masaüstündeki bir klasöre çift tıklamak Gezgin yerine Atlas'ı açar (geri alınabilir)."
+settings_default_folder_handler_error: "Varsayılan klasör işleyici değiştirilemedi: %{error}"

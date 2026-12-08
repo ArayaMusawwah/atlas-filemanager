@@ -298,12 +298,7 @@ impl App {
             .and_then(|e| e.to_str())
             .unwrap_or("")
             .to_ascii_lowercase();
-        if ext.is_empty()
-            || matches!(
-                ext.as_str(),
-                "exe" | "lnk" | "ico" | "scr" | "url" | "cur" | "msi"
-            )
-        {
+        if ext.is_empty() || atlas_model::settings::is_native_executable_ext(&ext) {
             PathBuf::from(format!("__atlas_shell_icon__{}", path.display()))
         } else {
             PathBuf::from(format!("__atlas_shell_icon__.{ext}"))

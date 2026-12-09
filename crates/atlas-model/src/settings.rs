@@ -7,6 +7,10 @@ const fn default_true() -> bool {
     true
 }
 
+const fn default_terminal_height() -> f32 {
+    240.0
+}
+
 /// Extensions whose Windows Shell icon is embedded per file (executables,
 /// shortcuts, icons, installers). Used by the mixed icon mode so icon themes
 /// keep styling ordinary files while apps and shortcuts stay recognizable.
@@ -68,10 +72,13 @@ pub struct Workspace {
     pub show_sidebar: bool,
     pub sidebar_collapsed: bool,
     pub show_inspector: bool,
+    pub show_terminal: bool,
     pub inspector_placement: InspectorPlacement,
     pub view_mode: ViewMode,
     pub sidebar_width: f32,
     pub inspector_width: f32,
+    #[serde(default = "default_terminal_height")]
+    pub terminal_height: f32,
     pub font_size: f32,
     pub font_family: String,
     pub thumbnail_size: f32,
@@ -88,10 +95,12 @@ impl Default for Workspace {
             show_sidebar: true,
             sidebar_collapsed: false,
             show_inspector: false,
+            show_terminal: false,
             inspector_placement: InspectorPlacement::Global,
             view_mode: ViewMode::Details,
             sidebar_width: 220.0,
             inspector_width: 560.0,
+            terminal_height: default_terminal_height(),
             font_size: 13.0,
             font_family: "Geist".to_string(),
             thumbnail_size: 128.0,
@@ -115,10 +124,13 @@ pub struct Settings {
     pub show_sidebar: bool,
     pub sidebar_collapsed: bool,
     pub show_inspector: bool,
+    pub show_terminal: bool,
     pub inspector_placement: InspectorPlacement,
     pub view_mode: ViewMode,
     pub sidebar_width: f32,
     pub inspector_width: f32,
+    #[serde(default = "default_terminal_height")]
+    pub terminal_height: f32,
     pub font_size: f32,
     pub font_family: String,
     pub thumbnail_size: f32,
@@ -252,10 +264,12 @@ impl Settings {
             show_sidebar: self.show_sidebar,
             sidebar_collapsed: self.sidebar_collapsed,
             show_inspector: self.show_inspector,
+            show_terminal: self.show_terminal,
             inspector_placement: self.inspector_placement.clone(),
             view_mode: self.view_mode.clone(),
             sidebar_width: self.sidebar_width,
             inspector_width: self.inspector_width,
+            terminal_height: self.terminal_height,
             font_size: self.font_size,
             font_family: self.font_family.clone(),
             thumbnail_size: self.thumbnail_size,
@@ -272,10 +286,12 @@ impl Settings {
         self.show_sidebar = ws.show_sidebar;
         self.sidebar_collapsed = ws.sidebar_collapsed;
         self.show_inspector = ws.show_inspector;
+        self.show_terminal = ws.show_terminal;
         self.inspector_placement = ws.inspector_placement.clone();
         self.view_mode = ws.view_mode.clone();
         self.sidebar_width = ws.sidebar_width;
         self.inspector_width = ws.inspector_width;
+        self.terminal_height = ws.terminal_height;
         self.font_size = ws.font_size;
         self.font_family.clone_from(&ws.font_family);
         self.thumbnail_size = ws.thumbnail_size;
@@ -299,10 +315,12 @@ impl Default for Settings {
             show_sidebar: true,
             sidebar_collapsed: false,
             show_inspector: false,
+            show_terminal: false,
             inspector_placement: InspectorPlacement::Global,
             view_mode: ViewMode::Details,
             sidebar_width: 220.0,
             inspector_width: 560.0,
+            terminal_height: default_terminal_height(),
             font_size: 13.0,
             font_family: "Geist".to_string(),
             thumbnail_size: 128.0,

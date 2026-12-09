@@ -8,7 +8,7 @@
 
 use atlas_model::clamp::ClampLenient;
 use std::collections::{HashMap, HashSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Instant;
@@ -45,6 +45,9 @@ pub(crate) struct UiNativeItem {
 // Shell command ids are bounded; reserve one local id for the combined group.
 const OPEN_WITH_GROUP: u32 = u32::MAX;
 const VIEW_GROUP: u32 = u32::MAX - 1;
+const SORT_GROUP: u32 = u32::MAX - 2;
+const SHARE_GROUP: u32 = u32::MAX - 3;
+const COMPRESS_GROUP: u32 = u32::MAX - 4;
 
 fn native_open_with(item: &UiNativeItem) -> bool {
     if item
@@ -156,6 +159,8 @@ pub(crate) struct CtxMenuState {
     pub ext_cmds: Vec<CommandRef>,
     /// Associated system desktop applications for "Open with..."
     pub desktop_apps: Vec<atlas_core::fs::desktop_apps::DesktopApp>,
+    /// Paired/connected KDE Connectify devices `(id, name)` for the Share submenu.
+    pub kde_devices: Vec<(String, String)>,
 }
 
 /// Atlas's own commands. Each maps to a label, icon and a boxed gpui action that
@@ -171,15 +176,36 @@ enum AtlasCmd {
     UnlockFolder,
     ExtractHere,
     ExtractToFolder,
+    ExtractAndTrash,
     ExtractTo,
     Convert,
     Open,
+    OpenWithOther,
+    OpenInNewTab,
     Rename,
+    BatchRename,
     Copy,
+    CopyLocation,
+    DuplicateHere,
     Cut,
     Paste,
+    FastPaste,
     #[cfg(any(windows, target_os = "linux"))]
     PasteShortcut,
+    MoveToNewFolder,
+    CompressTarGz,
+    CompressZip,
+    CompressToDialog,
+    AssignTags,
+    AddToBookmarks,
+    ShareBluetooth,
+    ShareEmail,
+    ShareKdeConnectifyGui,
+    SortByName,
+    SortByModified,
+    SortBySize,
+    SortByType,
+    SortReverse,
     Trash,
     DeletePerm,
     Restore,
@@ -203,11 +229,17 @@ impl AtlasCmd {
             Self::UnlockFolder => rust_i18n::t!("vault_context_unlock").to_string(),
             Self::ExtractHere => rust_i18n::t!("ctx_extract_here").to_string(),
             Self::ExtractToFolder => rust_i18n::t!("ctx_extract_to_folders").to_string(),
+            Self::ExtractAndTrash => "Extract & Trash Archive".to_string(),
             Self::ExtractTo => rust_i18n::t!("ctx_extract_to").to_string(),
             Self::Convert => rust_i18n::t!("convert_title").to_string(),
             Self::Open => rust_i18n::t!("root_open").to_string(),
+            Self::OpenWithOther => "Other Application...".to_string(),
+            Self::OpenInNewTab => "Open in New Tab".to_string(),
             Self::Rename => rust_i18n::t!("root_rename").to_string(),
+            Self::BatchRename => "Batch Rename...".to_string(),
             Self::Copy => rust_i18n::t!("root_copy").to_string(),
+            Self::CopyLocation => "Copy Location".to_string(),
+            Self::DuplicateHere => "Duplicate Here".to_string(),
             Self::NewFolder => rust_i18n::t!("root_new_folder").to_string(),
             Self::NewFile => rust_i18n::t!("cmd_files_create_file_title").to_string(),
             Self::OpenTerminal => rust_i18n::t!("cmd_files_open_terminal_title").to_string(),
@@ -215,8 +247,23 @@ impl AtlasCmd {
             Self::SelectAll => rust_i18n::t!("root_select_all").to_string(),
             Self::Cut => rust_i18n::t!("root_cut").to_string(),
             Self::Paste => rust_i18n::t!("root_paste").to_string(),
+            Self::FastPaste => "Fast Paste (kcp/kmv)".to_string(),
             #[cfg(any(windows, target_os = "linux"))]
             Self::PasteShortcut => rust_i18n::t!("cmd_paste_shortcut_title").to_string(),
+            Self::MoveToNewFolder => "Move to New Folder...".to_string(),
+            Self::CompressTarGz => "Compress to .tar.gz".to_string(),
+            Self::CompressZip => "Compress to .zip".to_string(),
+            Self::CompressToDialog => "Compress to...".to_string(),
+            Self::AssignTags => "Assign Tags...".to_string(),
+            Self::AddToBookmarks => "Add to Bookmarks".to_string(),
+            Self::ShareBluetooth => "Send via Bluetooth...".to_string(),
+            Self::ShareEmail => "Send via Email...".to_string(),
+            Self::ShareKdeConnectifyGui => "Open KDE Connectify...".to_string(),
+            Self::SortByName => "Name".to_string(),
+            Self::SortByModified => "Date Modified".to_string(),
+            Self::SortBySize => "Size".to_string(),
+            Self::SortByType => "Type".to_string(),
+            Self::SortReverse => "Reverse Order".to_string(),
             Self::Trash => rust_i18n::t!("root_move_to_trash").to_string(),
             Self::DeletePerm => rust_i18n::t!("root_delete_permanently").to_string(),
             Self::Restore => rust_i18n::t!("root_restore").to_string(),
@@ -232,15 +279,33 @@ impl AtlasCmd {
             Self::FormatDrive => Some(AtlasIcon::HardDrive),
             Self::ProtectFolder | Self::UnlockFolder => Some(AtlasIcon::Lock),
             Self::ExtractHere => Some(AtlasIcon::TrayArrowDown),
-            Self::ExtractToFolder | Self::ExtractTo => Some(AtlasIcon::FolderOpen),
+            Self::ExtractToFolder | Self::ExtractAndTrash | Self::ExtractTo => {
+                Some(AtlasIcon::FolderOpen)
+            }
             Self::Convert => Some(AtlasIcon::ArrowClockwise),
-            Self::Open => Some(AtlasIcon::Eye),
-            Self::Rename => Some(AtlasIcon::PencilSimple),
-            Self::Copy => Some(AtlasIcon::Copy),
+            Self::Open | Self::OpenWithOther => Some(AtlasIcon::Eye),
+            Self::OpenInNewTab => Some(AtlasIcon::FolderOpen),
+            Self::Rename | Self::BatchRename => Some(AtlasIcon::PencilSimple),
+            Self::Copy | Self::CopyLocation | Self::DuplicateHere => Some(AtlasIcon::Copy),
             Self::Cut => Some(AtlasIcon::Scissors),
             Self::Paste => Some(AtlasIcon::Clipboard),
+            Self::FastPaste => Some(AtlasIcon::Lightning),
             #[cfg(any(windows, target_os = "linux"))]
             Self::PasteShortcut => Some(AtlasIcon::Copy),
+            Self::MoveToNewFolder => Some(AtlasIcon::Folder),
+            Self::CompressTarGz | Self::CompressZip | Self::CompressToDialog => {
+                Some(AtlasIcon::TrayArrowDown)
+            }
+            Self::AssignTags => Some(AtlasIcon::Tag),
+            Self::AddToBookmarks => Some(AtlasIcon::Star),
+            Self::ShareBluetooth | Self::ShareEmail | Self::ShareKdeConnectifyGui => {
+                Some(AtlasIcon::ArrowUpRight)
+            }
+            Self::SortByName
+            | Self::SortByModified
+            | Self::SortBySize
+            | Self::SortByType
+            | Self::SortReverse => Some(AtlasIcon::SortAscending),
             Self::Trash => Some(AtlasIcon::Trash),
             Self::DeletePerm => Some(AtlasIcon::X),
             Self::Restore => Some(AtlasIcon::ArrowCounterClockwise),
@@ -264,15 +329,36 @@ impl AtlasCmd {
             Self::UnlockFolder => "vault.unlock",
             Self::ExtractHere => "files.extract-here",
             Self::ExtractToFolder => "files.extract-to-folder",
+            Self::ExtractAndTrash => "files.extract-and-trash",
             Self::ExtractTo => "files.extract-to",
             Self::Convert => "files.convert",
             Self::Open => "selection.open",
+            Self::OpenWithOther => "selection.open-with-other",
+            Self::OpenInNewTab => "tabs.open-selected",
             Self::Rename => "files.rename",
+            Self::BatchRename => "files.batch-rename",
             Self::Copy => "files.copy",
+            Self::CopyLocation => "files.copy-location",
+            Self::DuplicateHere => "files.duplicate",
             Self::Cut => "files.cut",
             Self::Paste => "files.paste",
+            Self::FastPaste => "files.fast-paste",
             #[cfg(any(windows, target_os = "linux"))]
             Self::PasteShortcut => "files.paste-shortcut",
+            Self::MoveToNewFolder => "files.move-to-new-folder",
+            Self::CompressTarGz => "files.compress-targz",
+            Self::CompressZip => "files.compress-zip",
+            Self::CompressToDialog => "files.compress-to",
+            Self::AssignTags => "files.assign-tags",
+            Self::AddToBookmarks => "bookmarks.add",
+            Self::ShareBluetooth => "share.bluetooth",
+            Self::ShareEmail => "share.email",
+            Self::ShareKdeConnectifyGui => "share.kdeconnectify",
+            Self::SortByName => "view.sort-name",
+            Self::SortByModified => "view.sort-modified",
+            Self::SortBySize => "view.sort-size",
+            Self::SortByType => "view.sort-type",
+            Self::SortReverse => "view.sort-reverse",
             Self::Trash => "files.trash",
             Self::DeletePerm => "files.delete",
             Self::Refresh => "nav.refresh",
@@ -289,6 +375,19 @@ impl AtlasCmd {
         if self == Self::ExtractToFolder && paths.len() == 1 {
             let name = atlas_core::fs::archive::archive_stem(&paths[0]);
             return rust_i18n::t!("ctx_extract_to_named", name = name).to_string();
+        }
+        if matches!(self, Self::CompressTarGz | Self::CompressZip) && !paths.is_empty() {
+            let stem = paths[0]
+                .file_stem()
+                .or_else(|| paths[0].file_name())
+                .map(|s| s.to_string_lossy().into_owned())
+                .unwrap_or_else(|| "archive".to_string());
+            let ext = if self == Self::CompressTarGz {
+                "tar.gz"
+            } else {
+                "zip"
+            };
+            return format!("Compress to \"{stem}.{ext}\"");
         }
         self.label()
     }
@@ -385,13 +484,22 @@ impl ViewPreset {
 /// Atlas items for normal directory views. `true` = separator follows the item.
 const ATLAS_ITEMS: &[(AtlasCmd, bool)] = &[
     (AtlasCmd::Open, false),
-    (AtlasCmd::Convert, false),
-    (AtlasCmd::Rename, true),
-    (AtlasCmd::Copy, false),
+    (AtlasCmd::OpenInNewTab, false),
+    (AtlasCmd::OpenTerminal, true),
     (AtlasCmd::Cut, false),
-    (AtlasCmd::Paste, true),
+    (AtlasCmd::Copy, false),
+    (AtlasCmd::CopyLocation, false),
+    (AtlasCmd::DuplicateHere, true),
+    (AtlasCmd::Paste, false),
+    (AtlasCmd::FastPaste, false),
     #[cfg(any(windows, target_os = "linux"))]
     (AtlasCmd::PasteShortcut, true),
+    (AtlasCmd::Rename, false),
+    (AtlasCmd::BatchRename, false),
+    (AtlasCmd::MoveToNewFolder, true),
+    (AtlasCmd::Convert, false),
+    (AtlasCmd::AssignTags, false),
+    (AtlasCmd::AddToBookmarks, true),
     (AtlasCmd::Trash, false),
     (AtlasCmd::DeletePerm, true),
     (AtlasCmd::Properties, false),
@@ -407,14 +515,18 @@ const ATLAS_ITEMS_RECYCLE: &[(AtlasCmd, bool)] = &[
 
 /// Atlas items shown on right-click on empty background (no file selection).
 const ATLAS_ITEMS_BACKGROUND: &[(AtlasCmd, bool)] = &[
-    (AtlasCmd::NewFile, false),
     (AtlasCmd::NewFolder, false),
+    (AtlasCmd::NewFile, false),
     (AtlasCmd::OpenTerminal, true),
     (AtlasCmd::Paste, false),
+    (AtlasCmd::FastPaste, false),
     #[cfg(any(windows, target_os = "linux"))]
     (AtlasCmd::PasteShortcut, false),
-    (AtlasCmd::Refresh, false),
+    (AtlasCmd::CopyLocation, false),
     (AtlasCmd::SelectAll, false),
+    (AtlasCmd::Refresh, true),
+    (AtlasCmd::AddToBookmarks, false),
+    (AtlasCmd::Properties, false),
 ];
 
 /// A logical (non-element) row, recomputed each frame and shared by the renderer
@@ -425,6 +537,15 @@ enum CtxRow {
     Loading,
     Atlas {
         cmd: AtlasCmd,
+    },
+    AtlasSub {
+        cmd: AtlasCmd,
+        depth: u8,
+    },
+    ShareKdeDevice {
+        id: String,
+        name: String,
+        depth: u8,
     },
     Ext {
         ext_id: String,
@@ -457,6 +578,8 @@ impl CtxRow {
         matches!(
             self,
             CtxRow::Atlas { .. }
+                | CtxRow::AtlasSub { .. }
+                | CtxRow::ShareKdeDevice { .. }
                 | CtxRow::Ext { .. }
                 | CtxRow::Native { .. }
                 | CtxRow::DesktopApp { .. }
@@ -608,6 +731,7 @@ impl App {
             background: false,
             ext_cmds,
             desktop_apps,
+            kde_devices: Vec::new(),
         });
         // Cached pane content must drop its tooltip builder even if the pointer
         // has not moved (including a menu opened from the keyboard).
@@ -843,9 +967,23 @@ impl App {
         }
         if !state.background && !is_recycle_bin && !drive_root {
             let single_dir = state.paths.len() == 1 && state.paths[0].is_dir();
+            let has_any_dir = state.paths.iter().any(|p| p.is_dir());
+            let multi_sel = state.paths.len() > 1;
+            let has_clipboard_files = self
+                .state
+                .ops
+                .clipboard
+                .as_ref()
+                .is_some_and(|c| !c.paths.is_empty());
             if !single_dir {
                 atlas_items.retain(|(cmd, _)| {
-                    !matches!(cmd, AtlasCmd::Paste) && {
+                    !matches!(
+                        cmd,
+                        AtlasCmd::Paste
+                            | AtlasCmd::FastPaste
+                            | AtlasCmd::OpenTerminal
+                            | AtlasCmd::AddToBookmarks
+                    ) && {
                         #[cfg(any(windows, target_os = "linux"))]
                         {
                             !matches!(cmd, AtlasCmd::PasteShortcut)
@@ -856,6 +994,14 @@ impl App {
                         }
                     }
                 });
+            } else if !has_clipboard_files {
+                atlas_items.retain(|(cmd, _)| !matches!(cmd, AtlasCmd::FastPaste));
+            }
+            if !has_any_dir {
+                atlas_items.retain(|(cmd, _)| !matches!(cmd, AtlasCmd::OpenInNewTab));
+            }
+            if !multi_sel {
+                atlas_items.retain(|(cmd, _)| !matches!(cmd, AtlasCmd::BatchRename));
             }
             let in_archive = self
                 .state
@@ -879,7 +1025,19 @@ impl App {
                 // Place extraction actions right below Open on archive files.
                 atlas_items.insert(1, (AtlasCmd::ExtractHere, false));
                 atlas_items.insert(2, (AtlasCmd::ExtractToFolder, false));
-                atlas_items.insert(3, (AtlasCmd::ExtractTo, true));
+                atlas_items.insert(3, (AtlasCmd::ExtractAndTrash, false));
+                atlas_items.insert(4, (AtlasCmd::ExtractTo, true));
+            }
+        }
+        if state.background {
+            let has_clipboard_files = self
+                .state
+                .ops
+                .clipboard
+                .as_ref()
+                .is_some_and(|c| !c.paths.is_empty());
+            if !has_clipboard_files {
+                atlas_items.retain(|(cmd, _)| !matches!(cmd, AtlasCmd::FastPaste));
             }
         }
         if volume_root && !drive_root {
@@ -918,12 +1076,39 @@ impl App {
                         });
                     }
                 }
+                let sort_expanded = state.expanded.contains(&SORT_GROUP);
+                rows.push(CtxRow::Native {
+                    id: SORT_GROUP,
+                    title: "Sort By".to_string(),
+                    icon: None,
+                    depth: 0,
+                    submenu: true,
+                    expanded: sort_expanded,
+                    disabled: false,
+                    is_default: false,
+                });
+                if sort_expanded {
+                    for sort_cmd in [
+                        AtlasCmd::SortByName,
+                        AtlasCmd::SortByModified,
+                        AtlasCmd::SortBySize,
+                        AtlasCmd::SortByType,
+                        AtlasCmd::SortReverse,
+                    ] {
+                        rows.push(CtxRow::AtlasSub {
+                            cmd: sort_cmd,
+                            depth: 1,
+                        });
+                    }
+                }
                 rows.push(CtxRow::Separator);
             }
             for (cmd, sep_after) in &atlas_items {
                 rows.push(CtxRow::Atlas { cmd: *cmd });
                 if *cmd == AtlasCmd::Open
-                    && (!state.desktop_apps.is_empty() || state.native.iter().any(native_open_with))
+                    && (!state.background
+                        || !state.desktop_apps.is_empty()
+                        || state.native.iter().any(native_open_with))
                 {
                     let expanded = state.expanded.contains(&OPEN_WITH_GROUP);
                     rows.push(CtxRow::Native {
@@ -959,9 +1144,82 @@ impl App {
                                 ),
                             }
                         }
+                        #[cfg(target_os = "linux")]
+                        rows.push(CtxRow::AtlasSub {
+                            cmd: AtlasCmd::OpenWithOther,
+                            depth: 1,
+                        });
+                    }
+                    if state.paths.iter().all(|p| !p.is_dir()) {
+                        rows.push(CtxRow::Separator);
                     }
                 }
-                if *sep_after {
+                if *cmd == AtlasCmd::MoveToNewFolder && !state.background {
+                    let comp_expanded = state.expanded.contains(&COMPRESS_GROUP);
+                    rows.push(CtxRow::Native {
+                        id: COMPRESS_GROUP,
+                        title: "Compress".to_string(),
+                        icon: None,
+                        depth: 0,
+                        submenu: true,
+                        expanded: comp_expanded,
+                        disabled: false,
+                        is_default: false,
+                    });
+                    if comp_expanded {
+                        rows.push(CtxRow::AtlasSub {
+                            cmd: AtlasCmd::CompressTarGz,
+                            depth: 1,
+                        });
+                        rows.push(CtxRow::AtlasSub {
+                            cmd: AtlasCmd::CompressZip,
+                            depth: 1,
+                        });
+                        rows.push(CtxRow::AtlasSub {
+                            cmd: AtlasCmd::CompressToDialog,
+                            depth: 1,
+                        });
+                    }
+                }
+                if *cmd == AtlasCmd::AssignTags && !state.background {
+                    let share_expanded = state.expanded.contains(&SHARE_GROUP);
+                    rows.push(CtxRow::Native {
+                        id: SHARE_GROUP,
+                        title: "Share".to_string(),
+                        icon: None,
+                        depth: 0,
+                        submenu: true,
+                        expanded: share_expanded,
+                        disabled: false,
+                        is_default: false,
+                    });
+                    if share_expanded {
+                        rows.push(CtxRow::AtlasSub {
+                            cmd: AtlasCmd::CopyLocation,
+                            depth: 1,
+                        });
+                        rows.push(CtxRow::AtlasSub {
+                            cmd: AtlasCmd::ShareBluetooth,
+                            depth: 1,
+                        });
+                        rows.push(CtxRow::AtlasSub {
+                            cmd: AtlasCmd::ShareEmail,
+                            depth: 1,
+                        });
+                        for (dev_id, dev_name) in &state.kde_devices {
+                            rows.push(CtxRow::ShareKdeDevice {
+                                id: dev_id.clone(),
+                                name: dev_name.clone(),
+                                depth: 1,
+                            });
+                        }
+                        rows.push(CtxRow::AtlasSub {
+                            cmd: AtlasCmd::ShareKdeConnectifyGui,
+                            depth: 1,
+                        });
+                    }
+                }
+                if *sep_after && !matches!(rows.last(), Some(CtxRow::Separator) | None) {
                     rows.push(CtxRow::Separator);
                 }
             }
@@ -1156,6 +1414,16 @@ impl App {
                         rust_i18n::t!("palette_shortcut_none").into()
                     });
                 }
+                CtxRow::AtlasSub { cmd, depth } => {
+                    item.label = cmd.label_for(menu_paths).into();
+                    item.icon = cmd.icon().map(MenuIcon::Theme);
+                    item.depth = *depth;
+                }
+                CtxRow::ShareKdeDevice { name, depth, .. } => {
+                    item.label = format!("KDE Connectify: {name}").into();
+                    item.icon = Some(MenuIcon::Theme(AtlasIcon::ArrowUpRight));
+                    item.depth = *depth;
+                }
                 CtxRow::Ext { title, .. } => {
                     item.label = title.clone().into();
                     item.icon = Some(MenuIcon::Theme(AtlasIcon::PuzzlePiece));
@@ -1176,6 +1444,12 @@ impl App {
                         Some(MenuIcon::Theme(AtlasIcon::Grid))
                     } else if *id == VIEW_GROUP {
                         Some(MenuIcon::Theme(AtlasIcon::Eye))
+                    } else if *id == SORT_GROUP {
+                        Some(MenuIcon::Theme(AtlasIcon::SortAscending))
+                    } else if *id == SHARE_GROUP {
+                        Some(MenuIcon::Theme(AtlasIcon::ArrowUpRight))
+                    } else if *id == COMPRESS_GROUP {
+                        Some(MenuIcon::Theme(AtlasIcon::TrayArrowDown))
                     } else {
                         icon.clone().map(MenuIcon::Image)
                     };
@@ -1586,7 +1860,14 @@ impl App {
     fn activate_ctx_row(&mut self, row: &CtxRow, window: &mut Window, cx: &mut Context<Self>) {
         self.cancel_command_shortcut_capture();
         match row {
-            CtxRow::Atlas { cmd } => self.run_ctx_atlas(*cmd, window, cx),
+            CtxRow::Atlas { cmd } | CtxRow::AtlasSub { cmd, .. } => {
+                self.run_ctx_atlas(*cmd, window, cx)
+            }
+            CtxRow::ShareKdeDevice { id, name, .. } => {
+                let id = id.clone();
+                let name = name.clone();
+                self.run_ctx_share_kde_device(&id, &name, cx);
+            }
             CtxRow::Ext { ext_id, cmd_id, .. } => {
                 let ext_id = ext_id.clone();
                 let cmd_id = cmd_id.clone();
@@ -1673,7 +1954,7 @@ impl App {
     /// Run an Atlas command against the current selection, then close. We call the
     /// App methods directly (rather than dispatching the gpui action) so the menu's
     /// focused search input can't intercept `Copy`/`Cut`/`Paste` as text edits.
-    fn run_ctx_atlas(&mut self, cmd: AtlasCmd, _window: &mut Window, cx: &mut Context<Self>) {
+    fn run_ctx_atlas(&mut self, cmd: AtlasCmd, window: &mut Window, cx: &mut Context<Self>) {
         let is_archive = self
             .state
             .active_tab_data()
@@ -1758,17 +2039,54 @@ impl App {
             }
             AtlasCmd::ExtractHere => {
                 if !menu_paths.is_empty() {
-                    self.process_actions(vec![Action::ExtractArchiveHere(menu_paths)]);
+                    self.run_karc_extract(menu_paths, false, false, cx);
                 }
             }
             AtlasCmd::ExtractToFolder => {
                 if !menu_paths.is_empty() {
-                    self.process_actions(vec![Action::ExtractArchiveToSubfolder(menu_paths)]);
+                    self.run_karc_extract(menu_paths, true, false, cx);
+                }
+            }
+            AtlasCmd::ExtractAndTrash => {
+                if !menu_paths.is_empty() {
+                    self.run_karc_extract(menu_paths, false, true, cx);
                 }
             }
             AtlasCmd::ExtractTo => {
                 if !menu_paths.is_empty() {
                     self.process_actions(vec![Action::ExtractArchiveToDialog(menu_paths)]);
+                }
+            }
+            AtlasCmd::CompressTarGz => {
+                if !menu_paths.is_empty() {
+                    self.run_compress_quick(menu_paths, true, cx);
+                }
+            }
+            AtlasCmd::CompressZip => {
+                if !menu_paths.is_empty() {
+                    self.run_compress_quick(menu_paths, false, cx);
+                }
+            }
+            AtlasCmd::CompressToDialog => {
+                if !menu_paths.is_empty() {
+                    let (tx, rx) = flume::bounded::<Result<String, String>>(1);
+                    let tile = self.state.focused_tile;
+                    cx.spawn(async move |this, cx| {
+                        if let Ok(res) = rx.recv_async().await {
+                            let _ = this.update(cx, |app, cx| {
+                                match res {
+                                    Ok(msg) => {
+                                        app.toast_info(msg);
+                                        app.process_actions(vec![Action::Refresh(tile)]);
+                                    }
+                                    Err(err) => app.toast_error(err),
+                                }
+                                cx.notify();
+                            });
+                        }
+                    })
+                    .detach();
+                    crate::ui::compress_dialog::CompressWindow::open(menu_paths, tx, cx);
                 }
             }
             AtlasCmd::Convert => {
@@ -1788,7 +2106,142 @@ impl App {
                 }
                 _ => self.open_cursor(),
             },
+            AtlasCmd::OpenWithOther => {
+                let paths = if menu_paths.is_empty() {
+                    self.selected_paths()
+                } else {
+                    menu_paths.clone()
+                };
+                if !paths.is_empty() {
+                    crate::ui::open_with_dialog::OpenWithWindow::open(paths, cx);
+                }
+            }
+            AtlasCmd::OpenInNewTab => {
+                self.process_actions(vec![Action::OpenSelectedDirsInNewTabs]);
+            }
             AtlasCmd::Rename => self.process_actions(vec![Action::RenameFocused]),
+            AtlasCmd::BatchRename => self.process_actions(vec![Action::OpenBatchRename]),
+            AtlasCmd::CopyLocation => {
+                let paths = if menu_paths.is_empty() {
+                    self.selected_paths()
+                } else {
+                    menu_paths.clone()
+                };
+                let joined = paths
+                    .iter()
+                    .map(|p| p.display().to_string())
+                    .collect::<Vec<_>>()
+                    .join("\n");
+                if !joined.is_empty() {
+                    cx.write_to_clipboard(gpui::ClipboardItem::new_string(joined));
+                    self.toast_info("Path copied to clipboard".to_string());
+                }
+            }
+            AtlasCmd::DuplicateHere => {
+                let paths = if menu_paths.is_empty() {
+                    self.selected_paths()
+                } else {
+                    menu_paths.clone()
+                };
+                if !paths.is_empty() {
+                    self.run_duplicate_here(paths, cx);
+                }
+            }
+            AtlasCmd::FastPaste => {
+                let dest = match menu_paths.as_slice() {
+                    [single] if single.is_dir() => Some(single.clone()),
+                    _ => self
+                        .state
+                        .active_tab_data()
+                        .and_then(|t| t.location.fs_dir().map(|p| p.to_path_buf())),
+                };
+                if let Some(dest) = dest {
+                    self.run_fast_paste(dest, cx);
+                }
+            }
+            AtlasCmd::MoveToNewFolder => {
+                let paths = if menu_paths.is_empty() {
+                    self.selected_paths()
+                } else {
+                    menu_paths.clone()
+                };
+                if let Some(parent) = paths.first().and_then(|p| p.parent()).map(Path::to_path_buf) {
+                    let target = unique_new_folder_path(&parent);
+                    if let Err(err) = std::fs::create_dir_all(&target) {
+                        self.toast_error(format!("Failed to create folder: {err}"));
+                    } else {
+                        self.process_actions(vec![Action::Move {
+                            paths,
+                            dest: target,
+                        }]);
+                    }
+                }
+            }
+            AtlasCmd::AssignTags => {
+                let paths = if menu_paths.is_empty() {
+                    self.selected_paths()
+                } else {
+                    menu_paths.clone()
+                };
+                if !paths.is_empty() {
+                    let anchor = menu_anchor.unwrap_or_else(|| gpui::point(px(200.0), px(200.0)));
+                    self.open_tag_picker(anchor, paths, window, cx);
+                }
+            }
+            AtlasCmd::AddToBookmarks => {
+                let target = match menu_paths.as_slice() {
+                    [single] if single.is_dir() => Some(single.clone()),
+                    _ => self
+                        .state
+                        .active_tab_data()
+                        .and_then(|t| t.location.fs_dir().map(|p| p.to_path_buf())),
+                };
+                if let Some(path) = target {
+                    let name = path
+                        .file_name()
+                        .map(|n| n.to_string_lossy().into_owned())
+                        .unwrap_or_else(|| path.display().to_string());
+                    self.process_actions(vec![Action::AddBookmark { name, path }]);
+                }
+            }
+            AtlasCmd::ShareBluetooth => {
+                if !menu_paths.is_empty() {
+                    self.run_share_bluetooth(&menu_paths);
+                }
+            }
+            AtlasCmd::ShareEmail => {
+                if !menu_paths.is_empty() {
+                    self.run_share_email(&menu_paths);
+                }
+            }
+            AtlasCmd::ShareKdeConnectifyGui => {
+                if let Err(err) = std::process::Command::new("kdeconnectify").spawn() {
+                    self.toast_error(format!("Failed to launch KDE Connectify: {err}"));
+                }
+            }
+            AtlasCmd::SortByName => {
+                self.process_actions(vec![Action::SortBy(
+                    atlas_model::file_entry::SortColumn::Name,
+                )]);
+            }
+            AtlasCmd::SortByModified => {
+                self.process_actions(vec![Action::SortBy(
+                    atlas_model::file_entry::SortColumn::Modified,
+                )]);
+            }
+            AtlasCmd::SortBySize => {
+                self.process_actions(vec![Action::SortBy(
+                    atlas_model::file_entry::SortColumn::Size,
+                )]);
+            }
+            AtlasCmd::SortByType => {
+                self.process_actions(vec![Action::SortBy(
+                    atlas_model::file_entry::SortColumn::Kind,
+                )]);
+            }
+            AtlasCmd::SortReverse => {
+                self.process_actions(vec![Action::ReverseSort]);
+            }
             AtlasCmd::Copy => {
                 if is_archive {
                     self.toast_error(rust_i18n::t!("root_copy_archive_error").into());
@@ -1889,11 +2342,14 @@ impl App {
                 self.process_actions(vec![Action::CreateFileFocused]);
             }
             AtlasCmd::OpenTerminal => {
-                if let Some(dir) = self
-                    .state
-                    .active_tab_data()
-                    .and_then(|t| t.location.fs_dir().map(|p| p.to_path_buf()))
-                {
+                let dir = match menu_paths.as_slice() {
+                    [single] if single.is_dir() => Some(single.clone()),
+                    _ => self
+                        .state
+                        .active_tab_data()
+                        .and_then(|t| t.location.fs_dir().map(|p| p.to_path_buf())),
+                };
+                if let Some(dir) = dir {
                     self.process_actions(vec![Action::OpenTerminal { dir }]);
                 }
             }
@@ -1995,6 +2451,7 @@ impl App {
             background: true,
             ext_cmds: vec![],
             desktop_apps: Vec::new(),
+            kde_devices: Vec::new(),
         });
         self.notify_all_panes(cx);
         cx.notify();
@@ -2017,10 +2474,17 @@ impl App {
             cx.notify();
             return;
         }
-        if id == VIEW_GROUP {
+        if id == VIEW_GROUP || id == SORT_GROUP || id == COMPRESS_GROUP || id == SHARE_GROUP {
+            let mut load_kde = false;
             if let Some(menu) = self.ctx_menu.as_mut() {
-                if !menu.expanded.remove(&VIEW_GROUP) {
-                    menu.expanded.insert(VIEW_GROUP);
+                if !menu.expanded.remove(&id) {
+                    menu.expanded.insert(id);
+                    if id == SHARE_GROUP && menu.kde_devices.is_empty() {
+                        load_kde = true;
+                    }
+                }
+                if load_kde {
+                    menu.kde_devices = query_kdeconnectify_devices();
                 }
                 menu.scroll_to_selected = true;
             }
@@ -2146,6 +2610,8 @@ fn ctx_row_height(row: &CtxRow) -> f32 {
         CtxRow::Separator => 9.0,
         CtxRow::Loading
         | CtxRow::Atlas { .. }
+        | CtxRow::AtlasSub { .. }
+        | CtxRow::ShareKdeDevice { .. }
         | CtxRow::Ext { .. }
         | CtxRow::Native { .. }
         | CtxRow::DesktopApp { .. }
@@ -2514,6 +2980,409 @@ fn raw_icon_to_texture(raw: crate::shell_menu::RawIcon) -> Option<Arc<RenderImag
     }
     let buf = image::RgbaImage::from_raw(raw.w, raw.h, bytes)?;
     Some(Arc::new(RenderImage::new(vec![image::Frame::new(buf)])))
+}
+
+impl App {
+    fn run_compress_quick(&mut self, paths: Vec<PathBuf>, tar_gz: bool, cx: &mut Context<Self>) {
+        let Some(first) = paths.first() else { return };
+        let Some(parent) = first.parent().map(Path::to_path_buf) else {
+            return;
+        };
+        let stem = first
+            .file_stem()
+            .or_else(|| first.file_name())
+            .map(|s| s.to_string_lossy().into_owned())
+            .unwrap_or_else(|| "archive".to_string());
+        let ext = if tar_gz { "tar.gz" } else { "zip" };
+        let mut out_path = parent.join(format!("{stem}.{ext}"));
+        let mut idx = 2_u32;
+        while out_path.exists() {
+            out_path = parent.join(format!("{stem} ({idx}).{ext}"));
+            idx += 1;
+        }
+        let out_name = out_path
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_else(|| format!("archive.{ext}"));
+        self.toast_info(format!("Compressing {out_name}..."));
+        let tile = self.state.focused_tile;
+        cx.spawn(async move |this, cx| {
+            let res = smol::unblock(move || {
+                if tar_gz {
+                    let mut cmd = std::process::Command::new("tar");
+                    cmd.arg("-czf").arg(&out_path).arg("-C").arg(&parent);
+                    for p in &paths {
+                        let rel = p.file_name().unwrap_or_else(|| p.as_os_str());
+                        cmd.arg(rel);
+                    }
+                    cmd.output()
+                } else {
+                    let mut cmd = std::process::Command::new("karc");
+                    cmd.current_dir(&parent).arg("a").arg(&out_path);
+                    for p in &paths {
+                        let rel = p.file_name().unwrap_or_else(|| p.as_os_str());
+                        cmd.arg(rel);
+                    }
+                    cmd.output()
+                }
+            })
+            .await;
+            let _ = this.update(cx, |app, cx| {
+                match res {
+                    Ok(out) if out.status.success() => {
+                        app.toast_info(format!("Created {out_name}"));
+                        app.process_actions(vec![Action::Refresh(tile)]);
+                    }
+                    Ok(out) => {
+                        let msg = String::from_utf8_lossy(&out.stderr).trim().to_string();
+                        app.toast_error(format!(
+                            "Compression failed: {}",
+                            if msg.is_empty() { "unknown error" } else { &msg }
+                        ));
+                    }
+                    Err(err) => app.toast_error(format!("Failed to compress: {err}")),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    fn run_karc_extract(
+        &mut self,
+        paths: Vec<PathBuf>,
+        to_subfolder: bool,
+        trash_after: bool,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(first) = paths.first() else { return };
+        let Some(parent) = first.parent().map(Path::to_path_buf) else {
+            return;
+        };
+        self.toast_info("Extracting with karc...".to_string());
+        let tile = self.state.focused_tile;
+        let trash_paths = if trash_after {
+            Some(paths.clone())
+        } else {
+            None
+        };
+        cx.spawn(async move |this, cx| {
+            let res = smol::unblock(move || -> Result<(), String> {
+                for archive in &paths {
+                    let mut cmd = std::process::Command::new("karc");
+                    cmd.current_dir(&parent).arg("x").arg(archive);
+                    if to_subfolder {
+                        let stem = atlas_core::fs::archive::archive_stem(archive);
+                        let dest = parent.join(stem);
+                        cmd.arg("-o").arg(dest);
+                    }
+                    let out = cmd.output().map_err(|e| format!("Failed to run karc: {e}"))?;
+                    if !out.status.success() {
+                        let msg = String::from_utf8_lossy(&out.stderr).trim().to_string();
+                        return Err(if msg.is_empty() {
+                            format!("karc exited with {}", out.status)
+                        } else {
+                            msg
+                        });
+                    }
+                }
+                Ok(())
+            })
+            .await;
+            let _ = this.update(cx, |app, cx| {
+                match res {
+                    Ok(()) => {
+                        if let Some(to_trash) = trash_paths {
+                            app.process_actions(vec![Action::Delete {
+                                paths: to_trash,
+                                to_trash: true,
+                            }]);
+                            app.toast_info("Extracted and moved archive to Trash".to_string());
+                        } else {
+                            app.toast_info("Extraction complete".to_string());
+                        }
+                        app.process_actions(vec![Action::Refresh(tile)]);
+                    }
+                    Err(err) => app.toast_error(err),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    fn run_fast_paste(&mut self, dest: PathBuf, cx: &mut Context<Self>) {
+        let Some((sources, _, is_cut, _)) = self.clipboard_paste_source(None) else {
+            self.toast_error("Clipboard has no files".to_string());
+            return;
+        };
+        if sources.is_empty() {
+            return;
+        }
+        let tool = if is_cut { "kmv" } else { "kcp" };
+        self.toast_info(format!(
+            "{} {} item(s) with {tool}...",
+            if is_cut { "Moving" } else { "Copying" },
+            sources.len()
+        ));
+        let tile = self.state.focused_tile;
+        cx.spawn(async move |this, cx| {
+            let res = smol::unblock(move || {
+                let mut cmd = std::process::Command::new(tool);
+                for src in &sources {
+                    cmd.arg(src);
+                }
+                cmd.arg(&dest).output()
+            })
+            .await;
+            let _ = this.update(cx, |app, cx| {
+                match res {
+                    Ok(out) if out.status.success() => {
+                        if is_cut {
+                            app.state.ops.clipboard = None;
+                        }
+                        app.toast_info(format!("{tool} finished"));
+                        app.process_actions(vec![Action::Refresh(tile)]);
+                    }
+                    Ok(out) => {
+                        let msg = String::from_utf8_lossy(&out.stderr).trim().to_string();
+                        app.toast_error(format!(
+                            "{tool} failed: {}",
+                            if msg.is_empty() { "unknown error" } else { &msg }
+                        ));
+                    }
+                    Err(err) => app.toast_error(format!("Failed to run {tool}: {err}")),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    fn run_duplicate_here(&mut self, paths: Vec<PathBuf>, cx: &mut Context<Self>) {
+        let tile = self.state.focused_tile;
+        cx.spawn(async move |this, cx| {
+            let res = smol::unblock(move || -> Result<usize, String> {
+                let mut count = 0_usize;
+                for src in &paths {
+                    let Some(parent) = src.parent() else { continue };
+                    let target = unique_duplicate_path(parent, src);
+                    if src.is_dir() {
+                        copy_dir_recursive(src, &target)
+                            .map_err(|e| format!("Failed to duplicate {}: {e}", src.display()))?;
+                    } else {
+                        std::fs::copy(src, &target)
+                            .map_err(|e| format!("Failed to duplicate {}: {e}", src.display()))?;
+                    }
+                    count += 1;
+                }
+                Ok(count)
+            })
+            .await;
+            let _ = this.update(cx, |app, cx| {
+                match res {
+                    Ok(n) => {
+                        app.toast_info(format!("Duplicated {n} item(s)"));
+                        app.process_actions(vec![Action::Refresh(tile)]);
+                    }
+                    Err(err) => app.toast_error(err),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    fn run_share_bluetooth(&mut self, paths: &[PathBuf]) {
+        let mut cmd = std::process::Command::new("bluedevil-sendfile");
+        for p in paths {
+            cmd.arg("-f").arg(p);
+        }
+        if cmd.spawn().is_err() {
+            let mut fallback = std::process::Command::new("blueman-sendto");
+            for p in paths {
+                fallback.arg(p);
+            }
+            if let Err(err) = fallback.spawn() {
+                self.toast_error(format!("No Bluetooth send tool found: {err}"));
+            }
+        }
+    }
+
+    fn run_share_email(&mut self, paths: &[PathBuf]) {
+        let attachments = paths
+            .iter()
+            .map(|p| format!("file://{}", p.display()))
+            .collect::<Vec<_>>()
+            .join(",");
+        let arg = format!("attachment='{attachments}'");
+        if std::process::Command::new("thunderbird")
+            .arg("-compose")
+            .arg(&arg)
+            .spawn()
+            .is_err()
+        {
+            if let Err(err) = std::process::Command::new("xdg-open")
+                .arg("mailto:")
+                .spawn()
+            {
+                self.toast_error(format!("Failed to open email client: {err}"));
+            }
+        }
+    }
+
+    fn run_ctx_share_kde_device(
+        &mut self,
+        device_id: &str,
+        device_name: &str,
+        cx: &mut Context<Self>,
+    ) {
+        let paths = self
+            .ctx_menu
+            .as_ref()
+            .map(|m| m.paths.clone())
+            .unwrap_or_default();
+        self.close_ctx_menu(cx);
+        if paths.is_empty() {
+            return;
+        }
+        let dev_id = device_id.to_string();
+        let dev_name = device_name.to_string();
+        self.toast_info(format!("Sending {} item(s) to {dev_name}...", paths.len()));
+        cx.spawn(async move |this, cx| {
+            let res = smol::unblock(move || {
+                let mut cmd = std::process::Command::new("kdeconnectify-cli");
+                cmd.arg("send").arg(&dev_id);
+                for p in &paths {
+                    cmd.arg(p);
+                }
+                cmd.output()
+            })
+            .await;
+            let _ = this.update(cx, |app, cx| {
+                match res {
+                    Ok(out) if out.status.success() => {
+                        app.toast_info(format!("Sent to {dev_name}"));
+                    }
+                    Ok(out) => {
+                        let msg = String::from_utf8_lossy(&out.stderr).trim().to_string();
+                        app.toast_error(format!(
+                            "KDE Connectify failed: {}",
+                            if msg.is_empty() { "unknown error" } else { &msg }
+                        ));
+                    }
+                    Err(err) => app.toast_error(format!("Failed to run kdeconnectify-cli: {err}")),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+}
+
+fn query_kdeconnectify_devices() -> Vec<(String, String)> {
+    let Ok(out) = std::process::Command::new("kdeconnectify-cli")
+        .arg("devices")
+        .output()
+    else {
+        return Vec::new();
+    };
+    if !out.status.success() {
+        return Vec::new();
+    }
+    let text = String::from_utf8_lossy(&out.stdout);
+    let mut devices = Vec::new();
+    for line in text.lines() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        // Output format: "<name>  <type>  <id>  <status>"
+        let parts: Vec<&str> = trimmed.split_whitespace().collect();
+        if parts.len() >= 3 {
+            // Find the device id token (typically right before "connected"/"reachable"/"paired" or 2nd/3rd from end)
+            if let Some(id_pos) = parts
+                .iter()
+                .position(|&p| matches!(p, "phone" | "tablet" | "desktop" | "laptop" | "tv"))
+            {
+                if id_pos > 0 && id_pos + 1 < parts.len() {
+                    let name = parts[..id_pos].join(" ");
+                    let id = parts[id_pos + 1].to_string();
+                    devices.push((id, name));
+                }
+            }
+        }
+    }
+    devices
+}
+
+fn unique_new_folder_path(parent: &Path) -> PathBuf {
+    let first = parent.join("New folder");
+    if !first.exists() {
+        return first;
+    }
+    for i in 2_u32..1000 {
+        let candidate = parent.join(format!("New folder ({i})"));
+        if !candidate.exists() {
+            return candidate;
+        }
+    }
+    parent.join("New folder (copy)")
+}
+
+fn unique_duplicate_path(parent: &Path, src: &Path) -> PathBuf {
+    let is_dir = src.is_dir();
+    if is_dir {
+        let name = src
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_else(|| "folder".to_string());
+        let first = parent.join(format!("{name} - copy"));
+        if !first.exists() {
+            return first;
+        }
+        for i in 2_u32..1000 {
+            let cand = parent.join(format!("{name} - copy {i}"));
+            if !cand.exists() {
+                return cand;
+            }
+        }
+        return first;
+    }
+    let stem = src
+        .file_stem()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "file".to_string());
+    let ext = src
+        .extension()
+        .map(|e| format!(".{}", e.to_string_lossy()))
+        .unwrap_or_default();
+    let first = parent.join(format!("{stem} - copy{ext}"));
+    if !first.exists() {
+        return first;
+    }
+    for i in 2_u32..1000 {
+        let cand = parent.join(format!("{stem} - copy {i}{ext}"));
+        if !cand.exists() {
+            return cand;
+        }
+    }
+    first
+}
+
+fn copy_dir_recursive(src: &Path, dst: &Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(dst)?;
+    for entry in std::fs::read_dir(src)? {
+        let entry = entry?;
+        let ty = entry.file_type()?;
+        let dst_path = dst.join(entry.file_name());
+        if ty.is_dir() {
+            copy_dir_recursive(&entry.path(), &dst_path)?;
+        } else {
+            std::fs::copy(entry.path(), dst_path)?;
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]

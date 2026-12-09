@@ -24,13 +24,16 @@ impl App {
         };
         let path = path.clone();
         let mut prefs = self.state.profiles.active().scoped::<FolderViewFeature>();
-        let recursive = !prefs.get_exact(&path).is_some_and(|pref| pref.recursive);
+        let existing = prefs.get_exact(&path);
+        let recursive = !existing.as_ref().is_some_and(|pref| pref.recursive);
+        let show_hidden = existing.and_then(|pref| pref.show_hidden);
         let pref = FolderViewPref {
             view_mode: tab.view_mode.clone(),
             sort_col: tab.sort_col.clone(),
             sort_dir: tab.sort_dir.clone(),
             columns: tab.details_columns.clone(),
             recursive,
+            show_hidden,
         };
         prefs.set(path, pref);
         self.state
@@ -197,6 +200,12 @@ impl App {
                 pane.view_mode = pref.view_mode;
                 pane.sort_col = pref.sort_col;
                 pane.sort_dir = pref.sort_dir;
+                self.state.settings.show_hidden = pref
+                    .show_hidden
+                    .unwrap_or(self.state.profiles.active().workspace.show_hidden);
+            } else {
+                self.state.settings.show_hidden =
+                    self.state.profiles.active().workspace.show_hidden;
             }
         }
 
@@ -295,6 +304,9 @@ impl App {
         let mut prefs = self.state.profiles.active().scoped::<FolderViewFeature>();
         if let Some(previous) = prefs.get_exact(&path) {
             pref.recursive = previous.recursive;
+            if pref.show_hidden.is_none() {
+                pref.show_hidden = previous.show_hidden;
+            }
         }
         if pref.columns.is_none() {
             pref.columns = self
@@ -328,11 +340,19 @@ impl App {
     }
 
     pub(crate) fn navigate_back(&mut self, tab_id: TileId) {
+        let current_dir = self
+            .tab_data_for(tab_id)
+            .and_then(|pane| pane.location.fs_dir().map(PathBuf::from));
         let prev = match self.state.pane_tree.tiles.get_mut(tab_id) {
             Some(Tile::Pane(pane)) => pane.history.pop(),
             _ => None,
         };
         if let Some(loc) = prev {
+            if let (Some(cur), Some(target)) = (current_dir, loc.fs_dir()) {
+                if cur.parent() == Some(target) {
+                    self.pending_select = Some((tab_id, cur));
+                }
+            }
             self.navigate_to(tab_id, loc, NavKind::Back);
         }
     }
@@ -361,10 +381,18 @@ impl App {
                 }
             }
         }
+        let current_dir = self
+            .tab_data_for(tab_id)
+            .and_then(|td| td.location.fs_dir().map(PathBuf::from));
         let parent = self
             .tab_data_for(tab_id)
             .and_then(|td| td.location.ascend());
         if let Some(loc) = parent {
+            if let (Some(cur), Some(target)) = (current_dir, loc.fs_dir()) {
+                if cur.parent() == Some(target) {
+                    self.pending_select = Some((tab_id, cur));
+                }
+            }
             self.navigate_to(tab_id, loc, NavKind::Push);
         }
     }

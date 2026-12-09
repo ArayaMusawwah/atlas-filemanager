@@ -804,6 +804,9 @@ impl App {
         } else {
             let open_view = view.clone();
             let branch_toggle_view = view.clone();
+            let hidden_toggle_view = view.clone();
+            let show_terminal = self.state.settings.show_terminal;
+            let show_hidden = self.state.settings.show_hidden;
             h_flex()
                 .id(SharedString::from(format!("filter-pill-{}", pane_id.0)))
                 .absolute()
@@ -895,6 +898,94 @@ impl App {
                             branch_toggle_view.update(cx, |this, cx| {
                                 this.activate_tab(pane_id);
                                 this.process_actions(vec![Action::ToggleBranchView(pane_id)]);
+                                cx.notify();
+                            });
+                        }),
+                )
+                // 4. Subtle vertical separator
+                .child(
+                    div()
+                        .w(px(1.))
+                        .h(crate::ui::rem_px(14.))
+                        .bg(border.opacity(0.35)),
+                )
+                // 5. Terminal Panel toggle button
+                .child(
+                    div()
+                        .id(SharedString::from(format!(
+                            "filter-btn-terminal-{}",
+                            pane_id.0
+                        )))
+                        .p(crate::ui::rem_px(4.))
+                        .rounded_md()
+                        .cursor_pointer()
+                        .motion_feedback()
+                        .when(show_terminal, |s| s.bg(accent))
+                        .when(!show_terminal, |s| s.hover(move |s| s.bg(controls.hover)))
+                        .active(move |s| s.bg(controls.pressed))
+                        .child(theme_icon(
+                            AtlasIcon::TerminalWindow,
+                            14.0,
+                            if show_terminal {
+                                accent_fg
+                            } else {
+                                controls.foreground
+                            },
+                            windows_theme,
+                        ))
+                        .tooltip(|window, cx| {
+                            gpui_component::tooltip::Tooltip::new(
+                                "Terminal (F4)".to_string(),
+                            )
+                            .build(window, cx)
+                        })
+                        .on_mouse_down(MouseButton::Left, move |_ev, window, cx| {
+                            cx.stop_propagation();
+                            window.dispatch_action(Box::new(crate::ToggleTerminal), cx);
+                        }),
+                )
+                // 6. Subtle vertical separator
+                .child(
+                    div()
+                        .w(px(1.))
+                        .h(crate::ui::rem_px(14.))
+                        .bg(border.opacity(0.35)),
+                )
+                // 7. Show Hidden Files toggle button (remembered per folder)
+                .child(
+                    div()
+                        .id(SharedString::from(format!(
+                            "filter-btn-hidden-{}",
+                            pane_id.0
+                        )))
+                        .p(crate::ui::rem_px(4.))
+                        .rounded_md()
+                        .cursor_pointer()
+                        .motion_feedback()
+                        .when(show_hidden, |s| s.bg(accent))
+                        .when(!show_hidden, |s| s.hover(move |s| s.bg(controls.hover)))
+                        .active(move |s| s.bg(controls.pressed))
+                        .child(theme_icon(
+                            AtlasIcon::Eye,
+                            14.0,
+                            if show_hidden {
+                                accent_fg
+                            } else {
+                                controls.foreground
+                            },
+                            windows_theme,
+                        ))
+                        .tooltip(|window, cx| {
+                            gpui_component::tooltip::Tooltip::new(
+                                "Show Hidden Files (Ctrl+.)".to_string(),
+                            )
+                            .build(window, cx)
+                        })
+                        .on_mouse_down(MouseButton::Left, move |_ev, _window, cx| {
+                            cx.stop_propagation();
+                            hidden_toggle_view.update(cx, |this, cx| {
+                                this.activate_tab(pane_id);
+                                this.process_actions(vec![Action::ToggleHidden]);
                                 cx.notify();
                             });
                         }),

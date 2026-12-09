@@ -168,6 +168,7 @@ impl App {
                     atlas_model::profiles::FolderViewPref {
                         recursive: false,
                         columns: None,
+                        show_hidden: None,
                         view_mode: mode.clone(),
                         sort_col: pane.sort_col.clone(),
                         sort_dir: pane.sort_dir.clone(),
@@ -216,6 +217,7 @@ impl App {
                     atlas_model::profiles::FolderViewPref {
                         recursive: false,
                         columns: None,
+                        show_hidden: None,
                         view_mode: ViewMode::Grid,
                         sort_col: pane.sort_col.clone(),
                         sort_dir: pane.sort_dir.clone(),
@@ -2260,7 +2262,12 @@ impl App {
     ) {
         // The menu owns typing from the moment it opens, including the frame
         // before its DG input handler is painted or while focus is restored.
-        if self.ctx_menu.is_some() {
+        // Also never hijack typing into the file filter while the integrated
+        // terminal panel is open (the user can still use Ctrl+F or click Filter).
+        if self.ctx_menu.is_some()
+            || self.state.settings.show_terminal
+            || self.terminal_has_focus(window, cx)
+        {
             return;
         }
         let pane_id = self.state.focused_tile;
@@ -2630,6 +2637,14 @@ pub(crate) fn rubber_layer(view: Entity<App>) -> impl gpui::IntoElement {
                         return false;
                     }
 
+                    if let Some(resize) = this.terminal_resize.as_ref() {
+                        let dy = resize.start_y - f32::from(pos.y);
+                        this.state.settings.terminal_height =
+                            (resize.start_height + dy).clamp(120.0, 640.0);
+                        cx.notify();
+                        return false;
+                    }
+
                     if let Some(resize) = this.dock_resize.as_ref() {
                         let delta = match resize.dir {
                             atlas_model::layout_tree::LinearDir::Horizontal => {
@@ -2843,6 +2858,15 @@ pub(crate) fn rubber_layer(view: Entity<App>) -> impl gpui::IntoElement {
                     if this.inspector_resize.take().is_some() {
                         this.state.profiles.active_mut().workspace.inspector_width =
                             this.state.settings.inspector_width;
+                        atlas_core::util::config::save_profiles(&this.state.profiles);
+                        atlas_core::util::config::save_settings(&this.state.settings);
+                        cx.notify();
+                        return;
+                    }
+
+                    if this.terminal_resize.take().is_some() {
+                        this.state.profiles.active_mut().workspace.terminal_height =
+                            this.state.settings.terminal_height;
                         atlas_core::util::config::save_profiles(&this.state.profiles);
                         atlas_core::util::config::save_settings(&this.state.settings);
                         cx.notify();

@@ -2349,6 +2349,13 @@ impl App {
                 Action::ToggleInspector,
             ),
             CommandDef::new(
+                "view.terminal",
+                "Toggle Terminal Panel",
+                "Show or hide the integrated terminal panel (F4)",
+                AtlasIcon::TerminalWindow,
+                Action::ToggleTerminal,
+            ),
+            CommandDef::new(
                 "view.quick-look",
                 rust_i18n::t!("cmd_quick_look_title"),
                 rust_i18n::t!("cmd_view_inspector_desc"),

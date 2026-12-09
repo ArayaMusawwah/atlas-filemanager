@@ -134,7 +134,10 @@ impl App {
         if self.state.cloud.renaming_remote_id.is_some() {
             return Some(OverlayClaim::CloudRename);
         }
-        if o.transfer_conflict.is_some() || o.properties.is_some() {
+        if o.transfer_conflict.is_some()
+            || o.properties.is_some()
+            || self.pending_permanent_delete.is_some()
+        {
             return Some(OverlayClaim::TextlessModal);
         }
         if self.rename_edit.is_some() {
@@ -195,7 +198,7 @@ impl App {
             if !handle.is_focused(window) {
                 window.focus(&handle, cx);
             }
-        } else {
+        } else if !self.terminal_has_focus(window, cx) {
             let root = self.focus_handle.clone();
             if !root.is_focused(window) {
                 window.focus(&root, cx);

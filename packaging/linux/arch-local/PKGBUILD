@@ -1,0 +1,29 @@
+# Maintainer: ArayaMusawwah <araya@local>
+pkgname=atlas-filemanager-git
+pkgver=0.1.6_fork.1
+pkgrel=1
+pkgdesc='Modern file manager built with Rust and GPUI (custom fork)'
+arch=('x86_64')
+url='https://github.com/ArayaMusawwah/atlas-filemanager'
+license=('AGPL-3.0-or-later')
+depends=('glibc' 'gcc-libs' 'openssl' 'libxkbcommon' 'libxkbcommon-x11' 'libxcb' 'fontconfig' 'wayland' 'vulkan-icd-loader' 'libglvnd' 'ttf-dejavu')
+optdepends=(
+    '7zip: archive compression and AES-256 encryption'
+    'tar: tar archive support'
+    'zstd: .tar.zst compression support'
+    'xz: .tar.xz compression support'
+    'bzip2: .tar.bz2 compression support'
+    'lz4: .tar.lz4 compression support'
+)
+provides=('atlas' 'atlas-filemanager')
+conflicts=('atlas' 'atlas-filemanager' 'atlas-filemanager-bin')
+options=('!strip')
+
+package() {
+    local root="${startdir}/../../.."
+    install -Dm755 "${root}/target/release/atlas" "${pkgdir}/usr/bin/atlas"
+    install -Dm644 "${root}/packaging/linux/atlas.desktop" "${pkgdir}/usr/share/applications/atlas.desktop"
+    install -Dm644 "${root}/packaging/icons/atlas.svg" "${pkgdir}/usr/share/icons/hicolor/scalable/apps/atlas.svg"
+    install -Dm644 "${root}/packaging/icons/atlas.png" "${pkgdir}/usr/share/icons/hicolor/256x256/apps/atlas.png"
+    install -Dm644 "${root}/packaging/linux/io.github.neondeex.atlas-filemanager.metainfo.xml" "${pkgdir}/usr/share/metainfo/io.github.neondeex.atlas-filemanager.metainfo.xml"
+}

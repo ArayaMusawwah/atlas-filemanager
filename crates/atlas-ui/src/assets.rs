@@ -135,6 +135,7 @@ phosphor_icons!(
     "split-vertical",
     "sidebar-simple",
     "eye",
+    "bell",
     "pencil-simple",
     "arrow-counter-clockwise",
     "arrow-clockwise",

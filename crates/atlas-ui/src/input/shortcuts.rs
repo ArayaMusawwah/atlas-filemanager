@@ -519,6 +519,7 @@ impl App {
             "view.hidden" => Some(Action::ToggleHidden),
             "view.vim-mode" => Some(Action::ToggleVimMode),
             "view.inspector" | "view.quick-look" => Some(Action::ToggleInspector),
+            "view.terminal" => Some(Action::ToggleTerminal),
             "view.branch-view" => Some(Action::ToggleBranchViewFocused),
             "view.sidebar" => Some(Action::ToggleSidebar),
             "view.sidebar-collapse" => Some(Action::ToggleSidebarCollapsed),

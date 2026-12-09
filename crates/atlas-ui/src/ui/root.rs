@@ -319,6 +319,8 @@ impl Render for App {
         {
             let _perf = crate::perf::span("app.render.drain_bg_state");
             self.drain_bg_results_state_only();
+            self.drain_terminal_cwd();
+            self.sync_terminal_if_needed(cx);
             self.tick_eco_mode(window);
         }
         // Phase C: reset per-frame item rects only when idle. During rubber-band drag
@@ -919,6 +921,23 @@ impl Render for App {
             // window root because keyboard focus often rests on untracked handles
             // (Dock panels), so per-pane listeners never see these keys.
             .capture_key_down(cx.listener(|this, ev: &gpui::KeyDownEvent, window, cx| {
+                if this.terminal_has_focus(window, cx) {
+                    let is_f4 = ev.keystroke.key == "f4"
+                        && !ev.keystroke.modifiers.control
+                        && !ev.keystroke.modifiers.alt
+                        && !ev.keystroke.modifiers.shift;
+                    if !is_f4 {
+                        if let Some(panel) = this.terminal_panel.clone() {
+                            let handled = panel.update(cx, |term, term_cx| {
+                                term.process_keystroke(&ev.keystroke, term_cx)
+                            });
+                            if handled {
+                                cx.stop_propagation();
+                            }
+                        }
+                        return;
+                    }
+                }
                 let editing_shortcut = this.command_shortcut_capture.is_some();
                 if this.handle_global_command_shortcut_key(ev, window, cx) {
                     cx.stop_propagation();
@@ -967,6 +986,27 @@ impl Render for App {
             )
             .on_action(cx.listener(|this, _: &crate::ToggleInspector, _w, cx| {
                 this.process_actions(vec![Action::ToggleInspector]);
+                cx.notify();
+            }))
+            .on_action(cx.listener(|this, _: &crate::ToggleTerminal, window, cx| {
+                this.process_actions(vec![Action::ToggleTerminal]);
+                if this.state.settings.show_terminal {
+                    if let Some(ts) = this.state.tab_states.get_mut(&this.state.focused_tile) {
+                        ts.search.focus = false;
+                    }
+                    if let Some(panel) = this.ensure_terminal_panel(cx) {
+                        let handle = panel.update(cx, |p, _| {
+                            p.pending_focus = true;
+                            p.focus_handle.clone()
+                        });
+                        handle.focus(window, cx);
+                        window.on_next_frame(move |window, cx| {
+                            handle.focus(window, cx);
+                        });
+                    }
+                } else {
+                    window.focus(&this.focus_handle, cx);
+                }
                 cx.notify();
             }))
             .on_action(cx.listener(|this, _: &crate::ToggleSidebar, window, cx| {
@@ -1138,6 +1178,52 @@ impl Render for App {
                                 v_flex()
                                     .size_full()
                                     .child(div().flex_1().min_h_0().child(center_content))
+                                    .children(self.state.settings.show_terminal.then(|| {
+                                        let accent = cx.theme().accent;
+                                        let term_height = self.state.settings.terminal_height;
+                                        let term_entity = self.ensure_terminal_panel(cx);
+                                        let resizing = self.terminal_resize.is_some();
+                                        let resize_handle = div()
+                                            .id("terminal-resize-handle")
+                                            .h(px(6.0))
+                                            .w_full()
+                                            .cursor_row_resize()
+                                            .group("terminal-resize")
+                                            .on_mouse_down(
+                                                MouseButton::Left,
+                                                cx.listener(|this, ev: &MouseDownEvent, _w, cx| {
+                                                    this.terminal_resize = Some(crate::app::TerminalResizeState {
+                                                        start_y: f32::from(ev.position.y),
+                                                        start_height: this.state.settings.terminal_height,
+                                                    });
+                                                    cx.stop_propagation();
+                                                    cx.notify();
+                                                }),
+                                            )
+                                            .child(
+                                                div()
+                                                    .h(px(2.0))
+                                                    .w_full()
+                                                    .mt(px(2.0))
+                                                    .bg(if resizing {
+                                                        accent
+                                                    } else {
+                                                        gpui::transparent_black()
+                                                    })
+                                                    .group_hover("terminal-resize", |s| s.bg(accent.opacity(0.7))),
+                                            );
+                                        v_flex()
+                                            .w_full()
+                                            .flex_shrink_0()
+                                            .child(resize_handle)
+                                            .children(term_entity.map(|panel| {
+                                                div()
+                                                    .w_full()
+                                                    .h(px(term_height))
+                                                    .overflow_hidden()
+                                                    .child(panel)
+                                            }))
+                                    }))
                                     .children(self.render_private_session_bar(cx)),
                             ),
                     )
@@ -1176,7 +1262,13 @@ impl Render for App {
                     workspace_inset,
                     f32::from(window.rem_size()) / crate::ui::BASE_PX,
                 );
-                crate::ui::window_chrome::corner_titlebar(top, window, cx)
+                crate::ui::window_chrome::corner_titlebar(
+                    top,
+                    self.unread_notifications,
+                    self.show_notifications,
+                    window,
+                    cx,
+                )
             }))
     }
 }

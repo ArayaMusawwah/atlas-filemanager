@@ -220,6 +220,13 @@ pub struct App {
     /// pane animations update App frequently, but the inspector only observes
     /// changes to its focused-preview fingerprint.
     pub(crate) inspector_host: Option<Entity<crate::ui::inspector::InspectorHost>>,
+    pub(crate) terminal_panel: Option<Entity<crate::ui::terminal_panel::TerminalPanel>>,
+    pub(crate) terminal_cwd_rx: Option<flume::Receiver<PathBuf>>,
+    pub(crate) terminal_last_synced_dir: Option<PathBuf>,
+    pub(crate) notifications: Vec<NotificationEntry>,
+    pub(crate) unread_notifications: usize,
+    pub(crate) show_notifications: bool,
+    pub(crate) pending_permanent_delete: Option<Vec<PathBuf>>,
     /// The dock tree hosted in its own view (see `ui::dock_host`). Split/close/drag
     /// animations call `request_animation_frame`, which notifies the *current* view;
     /// hosting the dock here keeps that per-frame notify off `App`, so animations no
@@ -494,6 +501,7 @@ pub struct App {
     pub(crate) dock_resize: Option<DockResizeState>,
     pub(crate) sidebar_resize: Option<SidebarResizeState>,
     pub(crate) inspector_resize: Option<InspectorResizeState>,
+    pub(crate) terminal_resize: Option<TerminalResizeState>,
     /// Sidebar pixel-scroll region registered each frame for drag edge-scroll.
     /// The sidebar is a separate entity (not a pane), so it can't use the
     /// row-based pane edge-scroll; this drives `ScrollHandle` by pixels instead.
@@ -1217,6 +1225,18 @@ pub(crate) struct SidebarResizeState {
 pub(crate) struct InspectorResizeState {
     pub(crate) start_x: f32,
     pub(crate) start_width: f32,
+}
+
+pub(crate) struct TerminalResizeState {
+    pub(crate) start_y: f32,
+    pub(crate) start_height: f32,
+}
+
+#[derive(Clone)]
+pub(crate) struct NotificationEntry {
+    pub(crate) kind: atlas_model::overlay::ToastKind,
+    pub(crate) message: String,
+    pub(crate) timestamp: String,
 }
 
 /// Per-tab interaction state for the inspector image preview. `zoom` is a multiplier
@@ -2552,6 +2572,95 @@ impl GridHitModel {
                 self.bounds.top() + gpui::px(y),
             ),
             size: gpui::size(gpui::px(self.cell_w), gpui::px(self.cell_h)),
+        }
+    }
+}
+
+impl App {
+    pub(crate) fn focused_local_dir(&self) -> PathBuf {
+        self.tab_data_for(self.state.focused_tile)
+            .and_then(|t| t.location.fs_dir().map(PathBuf::from))
+            .filter(|p| p.is_dir())
+            .or_else(dirs::home_dir)
+            .unwrap_or_else(|| PathBuf::from("/"))
+    }
+
+    pub(crate) fn ensure_terminal_panel(
+        &mut self,
+        cx: &mut gpui::Context<Self>,
+    ) -> Option<Entity<crate::ui::terminal_panel::TerminalPanel>> {
+        if let Some(existing) = &self.terminal_panel {
+            if !existing.read(cx).is_exited() {
+                return Some(existing.clone());
+            }
+            self.terminal_panel = None;
+        }
+        let initial_dir = self.focused_local_dir();
+        let (cwd_tx, cwd_rx) = flume::bounded::<PathBuf>(16);
+        self.terminal_cwd_rx = Some(cwd_rx);
+        self.terminal_last_synced_dir = Some(initial_dir.clone());
+        match crate::ui::terminal_panel::TerminalPanel::spawn_pty(&initial_dir) {
+            Ok(parts) => {
+                let entity = cx.new(|term_cx| {
+                    crate::ui::terminal_panel::TerminalPanel::from_parts(
+                        parts,
+                        initial_dir,
+                        cwd_tx,
+                        term_cx,
+                    )
+                });
+                self.terminal_panel = Some(entity.clone());
+                Some(entity)
+            }
+            Err(err) => {
+                tracing::warn!(error = %err, "failed to spawn integrated terminal");
+                self.toast_error(format!("Terminal error: {err}"));
+                self.state.settings.show_terminal = false;
+                None
+            }
+        }
+    }
+
+    pub(crate) fn drain_terminal_cwd(&mut self) {
+        let mut latest: Option<PathBuf> = None;
+        if let Some(rx) = &self.terminal_cwd_rx {
+            while let Ok(dir) = rx.try_recv() {
+                latest = Some(dir);
+            }
+        }
+        if let Some(dir) = latest {
+            let current = self.focused_local_dir();
+            if dir != current && dir.is_dir() {
+                self.terminal_last_synced_dir = Some(dir.clone());
+                let tile = self.state.focused_tile;
+                self.navigate_to(
+                    tile,
+                    atlas_model::location::Location::Directory(dir),
+                    crate::app::nav::NavKind::Push,
+                );
+            }
+        }
+    }
+
+    pub(crate) fn terminal_has_focus(&self, window: &gpui::Window, cx: &gpui::App) -> bool {
+        self.state.settings.show_terminal
+            && self
+                .terminal_panel
+                .as_ref()
+                .is_some_and(|panel| panel.read(cx).focus_handle.is_focused(window))
+    }
+
+    pub(crate) fn sync_terminal_if_needed(&mut self, cx: &mut gpui::Context<Self>) {
+        if !self.state.settings.show_terminal {
+            return;
+        }
+        let Some(panel) = self.terminal_panel.clone() else {
+            return;
+        };
+        let current = self.focused_local_dir();
+        if self.terminal_last_synced_dir.as_ref() != Some(&current) {
+            self.terminal_last_synced_dir = Some(current.clone());
+            panel.update(cx, |term, _| term.sync_from_file_manager(&current));
         }
     }
 }

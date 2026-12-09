@@ -171,6 +171,12 @@ impl App {
         if self.vault.is_some() {
             layers.push(self.render_vault(window, cx));
         }
+        if self.pending_permanent_delete.is_some() {
+            layers.push(self.render_permanent_delete_confirm(cx));
+        }
+        if self.show_notifications {
+            layers.push(self.render_notification_center(cx));
+        }
         layers
     }
 
@@ -235,11 +241,13 @@ pub(crate) mod add_cloud;
 mod batch_rename;
 mod brand;
 mod create_tag;
+mod delete_confirm;
 mod ext_manager;
 mod ext_prompt;
 mod getting_started;
 mod guide;
 pub(crate) mod legal;
+mod notifications;
 mod properties;
 mod rename_profile;
 #[cfg(feature = "provider-host")]

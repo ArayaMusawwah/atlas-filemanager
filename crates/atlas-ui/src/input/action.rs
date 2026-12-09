@@ -223,6 +223,7 @@ pub enum Action {
     ToggleBranchViewFocused,
     CloseOverlays,
     ToggleInspector,
+    ToggleTerminal,
     ToggleSidebar,
     ToggleSidebarCollapsed,
     OpenBatchRename,

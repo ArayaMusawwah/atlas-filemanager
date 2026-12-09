@@ -96,6 +96,8 @@ pub struct FolderViewPref {
     pub recursive: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub columns: Option<FolderColumns>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub show_hidden: Option<bool>,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -705,6 +707,7 @@ mod tests {
             sort_dir: crate::file_entry::SortDir::Asc,
             recursive,
             columns: None,
+            show_hidden: None,
         }
     }
 

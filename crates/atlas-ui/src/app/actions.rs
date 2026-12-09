@@ -162,14 +162,35 @@ impl App {
                     }
                 }
                 Action::ToggleHidden => {
-                    self.state.settings.show_hidden = !self.state.settings.show_hidden;
-                    atlas_core::util::config::save_settings(&self.state.settings);
+                    let show_hidden = !self.state.settings.show_hidden;
+                    self.state.settings.show_hidden = show_hidden;
                     let tab_id = self.state.focused_tile;
-                    if let Some(tab_data) = self.tab_data_for(tab_id) {
-                        let loc = tab_data.location.clone();
-                        let col = tab_data.sort_col.clone();
-                        let dir = tab_data.sort_dir.clone();
-                        self.dispatch_list(tab_id, loc, col, dir);
+                    if let Some(tab_data) = self.tab_data_for(tab_id).cloned() {
+                        if let atlas_model::location::Location::Directory(path) =
+                            &tab_data.location
+                        {
+                            self.save_folder_view_pref(Some((
+                                path.clone(),
+                                atlas_model::profiles::FolderViewPref {
+                                    view_mode: tab_data.view_mode.clone(),
+                                    sort_col: tab_data.sort_col.clone(),
+                                    sort_dir: tab_data.sort_dir.clone(),
+                                    recursive: false,
+                                    columns: tab_data.details_columns.clone(),
+                                    show_hidden: Some(show_hidden),
+                                },
+                            )));
+                        } else {
+                            self.state.profiles.active_mut().workspace.show_hidden = show_hidden;
+                            atlas_core::util::config::save_profiles(&self.state.profiles);
+                            atlas_core::util::config::save_settings(&self.state.settings);
+                        }
+                        self.dispatch_list(
+                            tab_id,
+                            tab_data.location,
+                            tab_data.sort_col,
+                            tab_data.sort_dir,
+                        );
                     }
                 }
                 Action::ToggleInspector => {
@@ -192,6 +213,13 @@ impl App {
                             self.state.clear_preview(tile);
                         }
                     }
+                    atlas_core::util::config::save_profiles(&self.state.profiles);
+                    atlas_core::util::config::save_settings(&self.state.settings);
+                }
+                Action::ToggleTerminal => {
+                    let show = !self.state.settings.show_terminal;
+                    self.state.settings.show_terminal = show;
+                    self.state.profiles.active_mut().workspace.show_terminal = show;
                     atlas_core::util::config::save_profiles(&self.state.profiles);
                     atlas_core::util::config::save_settings(&self.state.settings);
                 }
@@ -412,7 +440,11 @@ impl App {
                         || self.breadcrumb_menu.is_some()
                         || self.state.overlay.show_settings
                         || self.state.overlay.show_guide
-                        || self.state.ext.show_manager;
+                        || self.state.ext.show_manager
+                        || self.show_notifications
+                        || self.pending_permanent_delete.is_some();
+                    self.show_notifications = false;
+                    self.pending_permanent_delete = None;
                     self.breadcrumb_menu = None;
                     self.breadcrumb_menu_input = None;
                     self.breadcrumb_menu_sub = None;
@@ -914,6 +946,7 @@ impl App {
                                 atlas_model::profiles::FolderViewPref {
                                     recursive: false,
                                     columns: None,
+                                    show_hidden: None,
                                     view_mode: pane.view_mode.clone(),
                                     sort_col: sort_col.clone(),
                                     sort_dir: sort_dir.clone(),
@@ -1040,7 +1073,11 @@ impl App {
                         }
                         continue;
                     }
-                    self.delete_files(paths, to_trash);
+                    if !to_trash && !paths.is_empty() {
+                        self.pending_permanent_delete = Some(paths);
+                    } else {
+                        self.delete_files(paths, to_trash);
+                    }
                 }
                 Action::Rename { from, to } => {
                     #[cfg(feature = "provider-host")]

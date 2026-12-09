@@ -3,7 +3,6 @@
 
 use crate::app::App;
 use crate::ui::glass::control_colors;
-#[cfg(not(windows))]
 use crate::ui::icons::{icon, AtlasIcon};
 use crate::ui::motion::MotionFeedbackExt as _;
 use gpui::prelude::*;
@@ -15,7 +14,7 @@ use gpui_component::{h_flex, tooltip::Tooltip, ActiveTheme, InteractiveElementEx
 
 const CONTROL_SIZE: f32 = 28.0;
 const GAP: f32 = 4.0;
-const WIDTH: f32 = CONTROL_SIZE * 3.0 + GAP * 2.0;
+const WIDTH: f32 = CONTROL_SIZE * 4.0 + GAP * 3.0;
 pub(crate) const HEIGHT: f32 = 30.0;
 const INSET: f32 = 16.0;
 
@@ -183,13 +182,72 @@ pub(crate) fn drag_region(height: Pixels) -> impl IntoElement {
 
 pub(crate) fn corner_titlebar(
     top: Pixels,
+    unread_notifications: usize,
+    notifications_open: bool,
     window: &mut Window,
     cx: &mut Context<App>,
 ) -> AnyElement {
     let colors = control_colors(cx.theme(), false);
     let foreground = colors.foreground;
     let hover = colors.hover;
+    let accent = cx.theme().primary;
     let maximized = window.is_maximized();
+
+    let bell = div()
+        .id("wc-notifications")
+        .relative()
+        .size(crate::ui::rem_px(CONTROL_SIZE))
+        .flex_none()
+        .flex()
+        .items_center()
+        .justify_center()
+        .rounded(crate::ui::rem_px(8.0))
+        .block_mouse_except_scroll()
+        .bg(if notifications_open {
+            hover
+        } else {
+            hover.opacity(0.0)
+        })
+        .text_color(if notifications_open {
+            foreground
+        } else {
+            foreground.opacity(0.72)
+        })
+        .motion_feedback()
+        .hover(move |s| s.bg(hover).text_color(foreground))
+        .on_mouse_down(MouseButton::Left, |_, window, cx| {
+            window.prevent_default();
+            cx.stop_propagation();
+        })
+        .on_click(cx.listener(|app, _, _window, cx| {
+            cx.stop_propagation();
+            app.show_notifications = !app.show_notifications;
+            if app.show_notifications {
+                app.unread_notifications = 0;
+            }
+            cx.notify();
+        }))
+        .tooltip(|window, cx| Tooltip::new("Notifications").build(window, cx))
+        .child(icon(
+            AtlasIcon::Bell,
+            13.0,
+            if notifications_open {
+                foreground
+            } else {
+                foreground.opacity(0.72)
+            },
+        ))
+        .when(unread_notifications > 0, |s| {
+            s.child(
+                div()
+                    .absolute()
+                    .top(crate::ui::rem_px(4.0))
+                    .right(crate::ui::rem_px(4.0))
+                    .size(crate::ui::rem_px(7.0))
+                    .rounded_full()
+                    .bg(accent),
+            )
+        });
 
     h_flex()
         .id("titlebar")
@@ -200,6 +258,7 @@ pub(crate) fn corner_titlebar(
         .h(crate::ui::rem_px(HEIGHT))
         .gap(crate::ui::rem_px(GAP))
         .items_center()
+        .child(bell)
         .child(control(Control::Minimize, maximized, foreground, hover))
         .child(control(Control::Maximize, maximized, foreground, hover))
         .child(control(Control::Close, maximized, foreground, hover))
@@ -298,7 +357,7 @@ mod tests {
         );
         assert_eq!(
             unobstructed_width(right, viewport_width, top, 1.0),
-            px(210.0)
+            px(178.0)
         );
         assert_eq!(
             unobstructed_width(below, viewport_width, top, 1.0),
@@ -311,7 +370,7 @@ mod tests {
         let top = controls_top(px(68.0), px(6.0), 2.0);
         assert_eq!(top, px(10.0));
         let right = Bounds::new(point(px(958.0), px(6.0)), size(px(312.0), px(68.0)));
-        assert_eq!(unobstructed_width(right, px(1280.0), top, 2.0), px(98.0));
+        assert_eq!(unobstructed_width(right, px(1280.0), top, 2.0), px(34.0));
         let narrow = Bounds::new(point(px(1250.0), px(6.0)), size(px(20.0), px(68.0)));
         assert_eq!(unobstructed_width(narrow, px(1280.0), top, 2.0), px(0.0));
     }

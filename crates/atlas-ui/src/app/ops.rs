@@ -479,6 +479,22 @@ impl App {
     }
 
     fn toast(&mut self, kind: ToastKind, msg: String) {
+        let secs = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs())
+            % 86_400;
+        let timestamp = format!("{:02}:{:02}:{:02}", secs / 3600, (secs % 3600) / 60, secs % 60);
+        if self.notifications.len() >= 50 {
+            self.notifications.remove(0);
+        }
+        self.notifications.push(crate::app::NotificationEntry {
+            kind,
+            message: msg.clone(),
+            timestamp,
+        });
+        if !self.show_notifications {
+            self.unread_notifications = self.unread_notifications.saturating_add(1);
+        }
         if self.state.overlay.op_errors.len() >= 5 {
             self.state.overlay.op_errors.pop_front();
         }
@@ -779,7 +795,7 @@ impl App {
     /// clipboard (see `system_clipboard_replaced`). `already_read` is the
     /// clipboard when the caller read it through gpui.
     #[cfg(not(windows))]
-    fn clipboard_paste_source(
+    pub(crate) fn clipboard_paste_source(
         &mut self,
         already_read: Option<ClipboardRead>,
     ) -> Option<PasteSource> {

@@ -449,6 +449,7 @@ impl App {
                     sort_dir: tab.sort_dir.clone(),
                     recursive: false,
                     columns: tab.details_columns.clone(),
+                    show_hidden: None,
                 },
             )),
             _ => None,

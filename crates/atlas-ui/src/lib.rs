@@ -90,6 +90,7 @@ gpui::actions!(
         OpenSearchInPlace,
         TogglePreviewExpanded,
         ToggleInspector,
+        ToggleTerminal,
         ToggleSidebar,
         ToggleHidden,
         OpenSettings,
@@ -379,6 +380,7 @@ pub fn run_with_options(
             KeyBinding::new("cmd-q", Quit, None),
             #[cfg(not(target_os = "macos"))]
             KeyBinding::new("ctrl-q", Quit, None),
+            KeyBinding::new("f4", ToggleTerminal, None),
             KeyBinding::new("up", NavUp, Some("Atlas")),
             KeyBinding::new("down", NavDown, Some("Atlas")),
             KeyBinding::new("shift-up", ExtendUp, Some("Atlas")),
@@ -398,6 +400,7 @@ pub fn run_with_options(
             KeyBinding::new("ctrl-r", RefreshTab, Some("Atlas")),
             KeyBinding::new("ctrl-l", EditLocation, Some("Atlas")),
             KeyBinding::new("alt-up", NavParent, Some("Atlas")),
+            KeyBinding::new("backspace", NavBack, Some("Atlas")),
             // Open/rename/refresh and file clipboard keys resolve through the
             // profile command registry, so remapping removes the old binding.
             // Text input clipboard bindings remain owned by Input context.

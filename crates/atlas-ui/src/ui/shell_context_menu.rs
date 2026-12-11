@@ -3159,7 +3159,7 @@ impl App {
         .detach();
     }
 
-    fn run_duplicate_here(&mut self, paths: Vec<PathBuf>, cx: &mut Context<Self>) {
+    pub(crate) fn run_duplicate_here(&mut self, paths: Vec<PathBuf>, cx: &mut Context<Self>) {
         let tile = self.state.focused_tile;
         cx.spawn(async move |this, cx| {
             let res = smol::unblock(move || -> Result<usize, String> {

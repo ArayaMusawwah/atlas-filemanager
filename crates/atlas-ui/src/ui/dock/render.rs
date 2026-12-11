@@ -1677,6 +1677,10 @@ impl App {
                 let (filter_pill, controls_pill) = self.render_pane_pills(active, window, cx);
                 pane_box = pane_box.child(filter_pill).child(controls_pill);
             }
+            if is_focused {
+                let action_pill = self.render_pane_action_pill(active, cx);
+                pane_box = pane_box.child(action_pill);
+            }
             self.with_split_drop_zones(active, pane_box.into_any_element(), cx)
         } else {
             content

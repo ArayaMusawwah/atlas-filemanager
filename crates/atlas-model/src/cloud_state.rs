@@ -34,6 +34,7 @@ pub struct AddRemoteForm {
     pub port: String,
     pub user: String,
     pub password: String,
+    pub path_override: String,
     pub access: AccessKind,
 }
 
@@ -46,6 +47,7 @@ impl Default for AddRemoteForm {
             port: String::new(),
             user: String::new(),
             password: String::new(),
+            path_override: "/".to_string(),
             access: AccessKind::Mount,
         }
     }

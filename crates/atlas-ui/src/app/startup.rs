@@ -948,6 +948,8 @@ impl App {
             batch_pattern_input: None,
             batch_replacement_input: None,
             rename_profile_input: None,
+            renaming_drive: None,
+            rename_drive_input: None,
             getting_started_profile_input: None,
             create_tag_input: None,
             renaming_profile_idx: None,

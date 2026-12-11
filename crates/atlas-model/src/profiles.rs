@@ -427,6 +427,9 @@ pub struct Profile {
     /// official extension point — see [`ProfilePrefs`] / [`ProfileScoped`].
     #[serde(default)]
     pub prefs: ProfilePrefs,
+    /// User-defined display aliases for local drives (keyed by mount point).
+    #[serde(default)]
+    pub drive_aliases: HashMap<std::path::PathBuf, String>,
 }
 
 impl Profile {
@@ -443,6 +446,7 @@ impl Profile {
             pinned_commands: Vec::new(),
             workspace: crate::settings::Workspace::default(),
             prefs: ProfilePrefs::default(),
+            drive_aliases: HashMap::new(),
         }
     }
 

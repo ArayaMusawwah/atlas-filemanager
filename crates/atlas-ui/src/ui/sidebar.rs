@@ -26,7 +26,7 @@ use crate::{
     SidebarDeleteTag, SidebarEmptyRecycleBin, SidebarHideSection, SidebarMoveSectionDown,
     SidebarMoveSectionUp, SidebarNewGlobalTag, SidebarNewProfileTag, SidebarOpenRecycleBin,
     SidebarOpenRecycleBinNewTab, SidebarRemoveBookmark, SidebarRenameTag, SidebarResetSections,
-    SidebarToggleSection,
+    SidebarToggleSection, StartRenameLocalDrive, UnmountLocalDrive,
 };
 #[cfg(feature = "provider-host")]
 use crate::{RemoveCloudRemote, RemoveNetworkShare, StartRenameCloudRemote};
@@ -1466,6 +1466,106 @@ impl Render for SidebarPanel {
                 }),
             )
             .on_action(
+                cx.listener(|this, action: &UnmountLocalDrive, _window, cx| {
+                    if let Some(app) = this.app.upgrade() {
+                        let mount_point = action.path.clone();
+                        app.update(cx, |app, cx| {
+                            let fallback = dirs::home_dir().unwrap_or_else(|| PathBuf::from("/"));
+                            let tabs_on_drive: Vec<_> = app
+                                .state
+                                .all_pane_tile_ids()
+                                .into_iter()
+                                .filter(|id| {
+                                    app.tab_data_for(*id).is_some_and(|t| {
+                                        t.location.fs_dir().is_some_and(|p| p.starts_with(&mount_point))
+                                    })
+                                })
+                                .collect();
+                            for tab_id in tabs_on_drive {
+                                app.navigate(tab_id, fallback.clone());
+                            }
+                            let display_path = mount_point.display().to_string();
+                            let weak = cx.entity().downgrade();
+                            cx.spawn(async move |_, cx| {
+                                let res = smol::unblock(move || {
+                                    // Try udisksctl first (no root via polkit) by resolving block device,
+                                    // then fall back to gio mount -u and umount.
+                                    if let Ok(out) = std::process::Command::new("findmnt")
+                                        .args(["-n", "-o", "SOURCE", "--target"])
+                                        .arg(&mount_point)
+                                        .output()
+                                    {
+                                        if out.status.success() {
+                                            let dev = String::from_utf8_lossy(&out.stdout).trim().to_string();
+                                            if dev.starts_with("/dev/") {
+                                                if let Ok(u) = std::process::Command::new("udisksctl")
+                                                    .args(["unmount", "-b", &dev])
+                                                    .output()
+                                                {
+                                                    if u.status.success() {
+                                                        return Ok(());
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    if let Ok(g) = std::process::Command::new("gio")
+                                        .args(["mount", "-u"])
+                                        .arg(&mount_point)
+                                        .output()
+                                    {
+                                        if g.status.success() {
+                                            return Ok(());
+                                        }
+                                    }
+                                    let out = std::process::Command::new("umount")
+                                        .arg(&mount_point)
+                                        .output()
+                                        .map_err(|e| format!("Failed to run umount: {e}"))?;
+                                    if out.status.success() {
+                                        Ok(())
+                                    } else {
+                                        let err = String::from_utf8_lossy(&out.stderr).trim().to_string();
+                                        Err(if err.is_empty() {
+                                            format!("Unmount failed ({})", out.status)
+                                        } else {
+                                            err
+                                        })
+                                    }
+                                })
+                                .await;
+                                let _ = weak.update(cx, |app, cx| {
+                                    match res {
+                                        Ok(()) => {
+                                            #[cfg(target_os = "linux")]
+                                            atlas_core::fs::udisks::invalidate();
+                                            atlas_core::fs::mounts::warm_drives(crate::ui_wake::wake);
+                                            app.toast_info(format!("Unmounted {display_path}"));
+                                        }
+                                        Err(err) => app.toast_error(err),
+                                    }
+                                    cx.notify();
+                                });
+                            })
+                            .detach();
+                        });
+                    }
+                }),
+            )
+            .on_action(
+                cx.listener(|this, action: &StartRenameLocalDrive, _window, cx| {
+                    if let Some(app) = this.app.upgrade() {
+                        let path = action.path.clone();
+                        let current_label = action.current_label.clone();
+                        app.update(cx, |app, cx| {
+                            app.renaming_drive = Some((path, current_label));
+                            app.rename_drive_input = None;
+                            cx.notify();
+                        });
+                    }
+                }),
+            )
+            .on_action(
                 cx.listener(|this, action: &OpenSpaceLensForPath, _window, cx| {
                     if let Some(app) = this.app.upgrade() {
                         let path = action.path.clone();
@@ -2646,7 +2746,18 @@ fn render_collapsed_sections(
                 if has_items && before {
                     col = col.child(collapsed_divider());
                 }
-                for drive in drives {
+                for mut drive in drives {
+                    if let Some(alias) = app
+                        .read(cx)
+                        .state
+                        .profiles
+                        .active()
+                        .drive_aliases
+                        .get(&drive.mount_point)
+                        .cloned()
+                    {
+                        drive.label = alias;
+                    }
                     let active = current.is_some_and(|c| c == drive.mount_point.as_path());
                     let shell_tex = sidebar_shell_tex(app, &drive.mount_point, windows_theme, cx);
                     col = col.child(collapsed_drive_row(drive, shell_tex, app, style, active));
@@ -3581,7 +3692,18 @@ fn render_section_body(
                     muted,
                 ));
             } else {
-                for drive in drives {
+                for mut drive in drives {
+                    if let Some(alias) = app
+                        .read(cx)
+                        .state
+                        .profiles
+                        .active()
+                        .drive_aliases
+                        .get(&drive.mount_point)
+                        .cloned()
+                    {
+                        drive.label = alias;
+                    }
                     let active = current.is_some_and(|c| c == drive.mount_point.as_path());
                     let shell_tex = sidebar_shell_tex(app, &drive.mount_point, windows_theme, cx);
                     col = col.child(drive_row(drive, shell_tex, app, style, active));
@@ -4018,10 +4140,29 @@ fn drive_row(
     {
         let _ = app_for_ctx;
         row.context_menu({
+            let rename_path = drive.mount_point.clone();
+            let rename_label = drive.label.clone();
+            let unmount_path = drive.mount_point.clone();
+            let can_unmount = drive.mount_point != std::path::Path::new("/");
             let lens_path = drive.mount_point.clone();
             let properties_path = drive.mount_point;
             move |menu, _window, _cx| {
                 menu.menu(
+                    "Rename...",
+                    Box::new(StartRenameLocalDrive {
+                        path: rename_path.clone(),
+                        current_label: rename_label.clone(),
+                    }),
+                )
+                .when(can_unmount, |m| {
+                    m.menu(
+                        rust_i18n::t!("cloud_ctx_unmount"),
+                        Box::new(UnmountLocalDrive {
+                            path: unmount_path.clone(),
+                        }),
+                    )
+                })
+                .menu(
                     rust_i18n::t!("sidebar_analyze_space"),
                     Box::new(OpenSpaceLensForPath {
                         path: lens_path.clone(),

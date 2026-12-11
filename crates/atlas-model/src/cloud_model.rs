@@ -20,6 +20,8 @@ pub enum RemoteKind {
         host: String,
         port: u16,
         user: String,
+        #[serde(default)]
+        path_override: String,
     },
     Ftp {
         host: String,

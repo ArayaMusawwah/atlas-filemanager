@@ -125,6 +125,9 @@ impl App {
         if self.state.overlay.renaming_profile {
             layers.push(self.render_rename_profile(window, cx));
         }
+        if self.renaming_drive.is_some() {
+            layers.push(self.render_rename_drive(window, cx));
+        }
         #[cfg(feature = "provider-host")]
         if self.state.cloud.show_add_dialog {
             layers.push(self.render_add_cloud(window, cx));
@@ -249,6 +252,7 @@ mod guide;
 pub(crate) mod legal;
 mod notifications;
 mod properties;
+mod rename_drive;
 mod rename_profile;
 #[cfg(feature = "provider-host")]
 mod rename_remote;

@@ -26,6 +26,7 @@ pub(crate) struct CloudAddInputs {
     pub port: Entity<InputState>,
     pub user: Entity<InputState>,
     pub password: Entity<InputState>,
+    pub path_override: Entity<InputState>,
     /// Service whose example values the placeholders currently show.
     placeholders_for: Option<AddRemoteKind>,
 }
@@ -91,6 +92,12 @@ impl App {
                         .placeholder(rust_i18n::t!("cloud_field_password").to_string())
                         .masked(true)
                 }),
+                path_override: crate::ui::text_input::single_line(
+                    window,
+                    cx,
+                    "/ (empty = home ~)",
+                    "/",
+                ),
                 placeholders_for: None,
             });
         }
@@ -122,7 +129,13 @@ impl App {
         // Keep whichever field the user clicked: sync_overlay_focus runs every
         // frame, so always answering "name" would steal focus from the others.
         if let Some(inputs) = &self.cloud_add_inputs {
-            for input in [&inputs.host, &inputs.port, &inputs.user, &inputs.password] {
+            for input in [
+                &inputs.host,
+                &inputs.port,
+                &inputs.user,
+                &inputs.password,
+                &inputs.path_override,
+            ] {
                 let handle = input.read(cx).focus_handle(cx);
                 if handle.is_focused(window) {
                     return handle;
@@ -150,6 +163,8 @@ impl App {
             self.state.cloud.add_form.port = inputs.port.read(cx).value().to_string();
             self.state.cloud.add_form.user = inputs.user.read(cx).value().to_string();
             self.state.cloud.add_form.password = inputs.password.read(cx).value().to_string();
+            self.state.cloud.add_form.path_override =
+                inputs.path_override.read(cx).value().to_string();
         }
         #[cfg(windows)]
         if native_smb(self.state.cloud.add_form.kind) {
@@ -190,6 +205,7 @@ impl App {
         let port_input = inputs.port.clone();
         let user_input = inputs.user.clone();
         let pass_input = inputs.password.clone();
+        let path_input = inputs.path_override.clone();
 
         let kind = self.state.cloud.add_form.kind;
         let is_oauth = kind.is_oauth();
@@ -375,6 +391,9 @@ impl App {
                             rust_i18n::t!("cloud_field_password").to_string(),
                             &pass_input,
                         ))
+                        .when(matches!(kind, AddRemoteKind::Sftp), |col| {
+                            col.child(field("Remote Path".to_string(), &path_input))
+                        })
                         .into_any_element(),
                 )
             };

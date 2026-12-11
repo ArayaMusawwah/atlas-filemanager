@@ -143,12 +143,13 @@ impl App {
 
         if !text_input_focused
             && !pane_filter_active
+            && !self.terminal_has_focus(window, cx)
             && ev.keystroke.key == "backspace"
             && !ev.keystroke.modifiers.control
             && !ev.keystroke.modifiers.alt
             && !ev.keystroke.modifiers.platform
         {
-            self.process_actions(vec![Action::NavigateUp(self.state.focused_tile)]);
+            self.process_actions(vec![Action::NavigateBack(self.state.focused_tile)]);
             return true;
         }
 

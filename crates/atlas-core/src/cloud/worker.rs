@@ -576,8 +576,23 @@ impl Worker {
         let id = remote.id.clone();
         let is_oauth = remote.kind.is_oauth();
         let params = match &remote.kind {
-            RemoteKind::Sftp { host, port, user }
-            | RemoteKind::Ftp { host, port, user }
+            RemoteKind::Sftp {
+                host,
+                port,
+                user,
+                path_override,
+            } => {
+                let mut map = serde_json::Map::new();
+                map.insert("host".into(), json!(host));
+                map.insert("port".into(), json!(port.to_string()));
+                map.insert("user".into(), json!(user));
+                map.insert("pass".into(), json!(secret));
+                if !path_override.is_empty() {
+                    map.insert("path_override".into(), json!(path_override));
+                }
+                serde_json::Value::Object(map)
+            }
+            RemoteKind::Ftp { host, port, user }
             | RemoteKind::Smb { host, port, user } => json!({
                 "host": host, "port": port.to_string(), "user": user, "pass": secret,
             }),

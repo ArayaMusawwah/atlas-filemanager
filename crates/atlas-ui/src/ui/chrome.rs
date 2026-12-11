@@ -548,9 +548,6 @@ impl App {
         let value = input.read(cx).value().to_string();
         let mut needs_refresh = false;
         if let Some(ts) = self.state.tab_states.get_mut(&pane_id) {
-            // Focus is owned by `sync_overlay_focus`: while `search.active` the
-            // field keeps the keyboard, so no per-render focus juggling here.
-            ts.search.focus = false;
             if value != ts.search.query {
                 ts.search.query.clone_from(&value);
                 // Typing directly into the always-visible input activates the filter.
@@ -684,11 +681,12 @@ impl App {
                     cx.stop_propagation();
                 })
                 .capture_key_down(
-                    cx.listener(move |this, ev: &gpui::KeyDownEvent, _window, cx| {
+                    cx.listener(move |this, ev: &gpui::KeyDownEvent, window, cx| {
                         let handled = match ev.keystroke.key.as_str() {
                             "escape" => {
                                 this.activate_tab(pane_id);
                                 this.process_actions(vec![Action::CloseSearchInPlace]);
+                                window.focus(&this.focus_handle, cx);
                                 true
                             }
                             "enter" => {
@@ -697,10 +695,12 @@ impl App {
                             }
                             "down" => {
                                 this.nav_down(false, false);
+                                window.focus(&this.focus_handle, cx);
                                 true
                             }
                             "up" => {
                                 this.nav_up(false, false);
+                                window.focus(&this.focus_handle, cx);
                                 true
                             }
                             _ => false,
@@ -1446,6 +1446,201 @@ impl App {
             .size_full()
             .child(filter_pill)
             .child(controls_pill)
+            .into_any_element()
+    }
+
+    /// Contextual floating action toolbar anchored to the bottom-center of the
+    /// active pane: always shows New Folder (+ Paste when clipboard has files),
+    /// and expands with Cut / Copy / Rename / Duplicate / Trash when items are selected.
+    pub(crate) fn render_pane_action_pill(
+        &mut self,
+        pane_id: TabId,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let is_archive = self
+            .tab_data_for(pane_id)
+            .is_some_and(|td| td.location.is_archive());
+        if is_archive {
+            return div().into_any_element();
+        }
+        let fs_dir = self
+            .tab_data_for(pane_id)
+            .and_then(|td| td.location.fs_dir().map(|p| p.to_path_buf()));
+        let selected = self.selected_paths();
+        let sel_count = selected.len();
+        let has_clipboard = self.state.ops.clipboard.is_some();
+
+        let is_glass = self.state.profiles.active().theme.ends_with(" Glass");
+        let controls = control_colors(cx.theme(), is_glass);
+        let pill_surface = if is_glass {
+            controls.surface.opacity(0.55)
+        } else {
+            controls.surface
+        };
+        let (border, muted, fg, danger) = {
+            let t = cx.theme();
+            (t.border, t.muted_foreground, t.foreground, t.danger)
+        };
+        let hover_bg = control_hover(fg);
+        let windows_theme = is_windows_theme(&self.state.profiles.active().theme);
+        let view = cx.entity();
+
+        let action_btn = |id: String,
+                          icon: AtlasIcon,
+                          tip: &'static str,
+                          tint: gpui::Hsla,
+                          hover_tint: gpui::Hsla,
+                          on_click: Box<dyn Fn(&mut Self, &mut Context<Self>) + 'static>| {
+            let view = view.clone();
+            div()
+                .id(SharedString::from(id))
+                .px_1p5()
+                .h(crate::ui::rem_px(PILL_HEIGHT - 6.0))
+                .flex()
+                .items_center()
+                .justify_center()
+                .rounded_md()
+                .cursor_pointer()
+                .motion_feedback()
+                .hover(move |s| s.bg(hover_bg))
+                .child(theme_icon(icon, 14.0, tint, windows_theme))
+                .tooltip(move |window, cx| {
+                    gpui_component::tooltip::Tooltip::new(tip).build(window, cx)
+                })
+                .on_mouse_down(MouseButton::Left, |_, window, cx| {
+                    window.prevent_default();
+                    cx.stop_propagation();
+                })
+                .on_click(move |_, _, cx| {
+                    cx.stop_propagation();
+                    let _ = hover_tint;
+                    view.update(cx, |this, cx| {
+                        this.activate_tab(pane_id);
+                        on_click(this, cx);
+                        cx.notify();
+                    });
+                })
+        };
+
+        let mut pill = h_flex()
+            .id(SharedString::from(format!("action-pill-{}", pane_id.0)))
+            .px_1()
+            .h(crate::ui::rem_px(PILL_HEIGHT))
+            .gap_0p5()
+            .items_center()
+            .rounded_xl()
+            .border_1()
+            .border_color(controls.border)
+            .bg(pill_surface)
+            .when(is_glass, |s| s.backdrop_blur(px(12.0)))
+            .raised_surface()
+            .on_mouse_down(MouseButton::Left, |_, _, cx| {
+                cx.stop_propagation();
+            })
+            .child(action_btn(
+                format!("ab-newfolder-{}", pane_id.0),
+                AtlasIcon::Plus,
+                "New Folder (Ctrl+Shift+N)",
+                muted,
+                fg,
+                Box::new(|this, _| {
+                    this.process_actions(vec![Action::CreateFolderFocused]);
+                }),
+            ));
+
+        if has_clipboard {
+            if let Some(dest) = fs_dir {
+                pill = pill.child(action_btn(
+                    format!("ab-paste-{}", pane_id.0),
+                    AtlasIcon::Clipboard,
+                    "Paste (Ctrl+V)",
+                    fg,
+                    fg,
+                    Box::new(move |this, _| {
+                        this.process_actions(vec![Action::Paste { dest: dest.clone() }]);
+                    }),
+                ));
+            }
+        }
+
+        if sel_count > 0 {
+            let cut_paths = selected.clone();
+            let copy_paths = selected.clone();
+            let dup_paths = selected.clone();
+            let trash_paths = selected;
+            pill = pill
+                .child(
+                    div()
+                        .w(px(1.0))
+                        .h(crate::ui::rem_px(16.0))
+                        .mx_0p5()
+                        .bg(border.opacity(0.35)),
+                )
+                .child(action_btn(
+                    format!("ab-cut-{}", pane_id.0),
+                    AtlasIcon::Scissors,
+                    "Cut (Ctrl+X)",
+                    muted,
+                    fg,
+                    Box::new(move |this, _| {
+                        this.process_actions(vec![Action::Cut(cut_paths.clone())]);
+                    }),
+                ))
+                .child(action_btn(
+                    format!("ab-copy-{}", pane_id.0),
+                    AtlasIcon::Copy,
+                    "Copy (Ctrl+C)",
+                    muted,
+                    fg,
+                    Box::new(move |this, _| {
+                        this.process_actions(vec![Action::Copy(copy_paths.clone())]);
+                    }),
+                ));
+            if sel_count == 1 {
+                pill = pill.child(action_btn(
+                    format!("ab-rename-{}", pane_id.0),
+                    AtlasIcon::PencilSimple,
+                    "Rename (F2)",
+                    muted,
+                    fg,
+                    Box::new(|this, _| {
+                        this.process_actions(vec![Action::RenameFocused]);
+                    }),
+                ));
+            }
+            pill = pill
+                .child(action_btn(
+                    format!("ab-dup-{}", pane_id.0),
+                    AtlasIcon::SelectionAll,
+                    "Duplicate Here (Ctrl+D)",
+                    muted,
+                    fg,
+                    Box::new(move |this, cx| {
+                        this.run_duplicate_here(dup_paths.clone(), cx);
+                    }),
+                ))
+                .child(action_btn(
+                    format!("ab-trash-{}", pane_id.0),
+                    AtlasIcon::Trash,
+                    "Move to Trash (Del)",
+                    danger,
+                    danger,
+                    Box::new(move |this, _| {
+                        this.process_actions(vec![Action::Delete {
+                            paths: trash_paths.clone(),
+                            to_trash: true,
+                        }]);
+                    }),
+                ));
+        }
+
+        h_flex()
+            .absolute()
+            .bottom_2()
+            .left_0()
+            .right_0()
+            .justify_center()
+            .child(pill)
             .into_any_element()
     }
 }

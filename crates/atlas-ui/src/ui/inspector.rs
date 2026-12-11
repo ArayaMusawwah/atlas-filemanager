@@ -1085,15 +1085,44 @@ impl App {
         } else {
             self.render_preview_body(muted, cx.theme().danger, window, cx)
         };
-        panel = panel.child(
-            v_flex()
-                .relative()
-                .flex_1()
-                .min_h(px(0.))
-                .min_w(px(0.))
-                .overflow_hidden()
-                .child(body),
-        );
+        let details_open = self.preview_view_for_focused().details_open;
+        let mut content_area = v_flex().flex_1().min_h(px(0.)).min_w(px(0.));
+        if details_open {
+            let details = self.render_preview_details(&summary, muted, window, cx);
+            content_area = content_area
+                .child(
+                    v_flex()
+                        .relative()
+                        .h(gpui::relative(0.667))
+                        .min_h(px(0.))
+                        .min_w(px(0.))
+                        .overflow_hidden()
+                        .child(body),
+                )
+                .child(
+                    v_flex()
+                        .h(gpui::relative(0.333))
+                        .min_h(px(0.))
+                        .min_w(px(0.))
+                        .mt_2()
+                        .pt_2()
+                        .border_t_1()
+                        .border_color(border.opacity(0.35))
+                        .overflow_hidden()
+                        .child(details),
+                );
+        } else {
+            content_area = content_area.child(
+                v_flex()
+                    .relative()
+                    .flex_1()
+                    .min_h(px(0.))
+                    .min_w(px(0.))
+                    .overflow_hidden()
+                    .child(body),
+            );
+        }
+        panel = panel.child(content_area);
         // Always reserve a reachable footer for tags; details never push it offscreen.
         let tags = if paths
             .iter()
@@ -1159,18 +1188,6 @@ impl App {
                         ),
                 ),
         );
-        if self.preview_view_for_focused().details_open {
-            let details = self.render_preview_details(&summary, muted, window, cx);
-            panel = panel.child(
-                div()
-                    .flex_shrink_0()
-                    .mt_2()
-                    .pt_2()
-                    .border_t_1()
-                    .border_color(border.opacity(0.35))
-                    .child(details),
-            );
-        }
         panel.into_any_element()
     }
 
@@ -1220,11 +1237,32 @@ impl App {
         &self,
         summary: &SelectionSummary,
         muted: Hsla,
-        window: &Window,
+        _window: &Window,
         cx: &Context<Self>,
     ) -> AnyElement {
         let mut properties = Vec::new();
         if let Some(entry) = &summary.single {
+            let is_dir = entry.kind == atlas_model::file_entry::FileKind::Dir;
+            properties.push(("Name".to_string(), entry.name.clone()));
+            let type_label = if is_dir {
+                "Folder".to_string()
+            } else if let Some(ext) = &entry.extension {
+                ext.to_uppercase()
+            } else {
+                "File".to_string()
+            };
+            properties.push((
+                rust_i18n::t!("inspector_type_label").to_string(),
+                type_label,
+            ));
+            if !is_dir {
+                if let Some(size) = entry.size {
+                    properties.push((
+                        "Size".to_string(),
+                        format!("{} ({size} B)", format_size(size)),
+                    ));
+                }
+            }
             properties.push((
                 rust_i18n::t!("inspector_location").to_string(),
                 entry.path.display().to_string(),
@@ -1235,11 +1273,38 @@ impl App {
                     format_date(modified),
                 ));
             }
-            if let Some(ext) = &entry.extension {
-                properties.push((
-                    rust_i18n::t!("inspector_type_label").to_string(),
-                    ext.to_uppercase(),
-                ));
+            if let Ok(meta) = std::fs::symlink_metadata(&entry.path) {
+                if let Ok(created) = meta.created() {
+                    properties.push(("Created".to_string(), format_date(created)));
+                }
+                if let Ok(accessed) = meta.accessed() {
+                    properties.push(("Accessed".to_string(), format_date(accessed)));
+                }
+                #[cfg(unix)]
+                {
+                    use std::os::unix::fs::PermissionsExt as _;
+                    let mode = meta.permissions().mode() & 0o777;
+                    let fmt_triplet = |bits: u32| -> String {
+                        format!(
+                            "{}{}{}",
+                            if bits & 4 != 0 { 'r' } else { '-' },
+                            if bits & 2 != 0 { 'w' } else { '-' },
+                            if bits & 1 != 0 { 'x' } else { '-' },
+                        )
+                    };
+                    let rwx = format!(
+                        "{}{}{}",
+                        fmt_triplet((mode >> 6) & 7),
+                        fmt_triplet((mode >> 3) & 7),
+                        fmt_triplet(mode & 7),
+                    );
+                    properties.push(("Permissions".to_string(), format!("{rwx} ({mode:03o})")));
+                }
+                if meta.file_type().is_symlink() {
+                    if let Ok(target) = std::fs::read_link(&entry.path) {
+                        properties.push(("Target".to_string(), target.display().to_string()));
+                    }
+                }
             }
             if let Some((path, metadata)) =
                 self.state.preview.metadata.get(&self.state.focused_tile)
@@ -1270,10 +1335,10 @@ impl App {
         let mut seen = std::collections::HashSet::new();
         properties.retain(|(key, _)| seen.insert(key.to_lowercase()));
         let foreground = cx.theme().foreground;
-        let max_h = (f32::from(window.viewport_size().height) * 0.24).clamp(70., 190.);
         div()
             .id("preview-metadata")
-            .max_h(px(max_h))
+            .flex_1()
+            .min_h(px(0.))
             .overflow_y_scroll()
             .child(
                 v_flex()

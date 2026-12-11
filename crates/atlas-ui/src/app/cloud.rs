@@ -344,6 +344,7 @@ impl App {
                 host: host.clone(),
                 port: form.port.trim().parse().unwrap_or(22),
                 user,
+                path_override: form.path_override.trim().to_string(),
             },
             AddRemoteKind::Ftp => RemoteKind::Ftp {
                 host: host.clone(),

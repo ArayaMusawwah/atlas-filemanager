@@ -341,6 +341,8 @@ pub struct App {
     pub(crate) batch_replacement_input: Option<Entity<InputState>>,
     /// Native input backing the rename-active-profile dialog.
     pub(crate) rename_profile_input: Option<Entity<InputState>>,
+    pub(crate) renaming_drive: Option<(PathBuf, String)>,
+    pub(crate) rename_drive_input: Option<Entity<InputState>>,
     pub(crate) getting_started_profile_input: Option<Entity<InputState>>,
     /// Native input backing create/rename tag.
     pub(crate) create_tag_input: Option<Entity<InputState>>,
@@ -1267,7 +1269,7 @@ impl Default for PreviewView {
             pan_x: 0.0,
             pan_y: 0.0,
             expanded: false,
-            details_open: false,
+            details_open: true,
             viewport: None,
             minimap_drag: false,
             stack_index: 0,

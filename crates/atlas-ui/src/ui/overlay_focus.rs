@@ -54,6 +54,7 @@ pub(crate) enum OverlayClaim {
     Settings,
     BatchRename,
     RenamingProfile,
+    RenamingDrive,
     GettingStarted,
     CreatingTag,
     #[cfg(feature = "provider-host")]
@@ -63,7 +64,6 @@ pub(crate) enum OverlayClaim {
     /// Covers show_settings, transfer_conflict and properties — all use a neutral focus handle.
     TextlessModal,
     InlineRename,
-    SearchFilter,
 }
 
 impl App {
@@ -120,6 +120,9 @@ impl App {
         if o.renaming_profile {
             return Some(OverlayClaim::RenamingProfile);
         }
+        if self.renaming_drive.is_some() {
+            return Some(OverlayClaim::RenamingDrive);
+        }
         if o.show_getting_started {
             return Some(OverlayClaim::GettingStarted);
         }
@@ -142,15 +145,6 @@ impl App {
         }
         if self.rename_edit.is_some() {
             return Some(OverlayClaim::InlineRename);
-        }
-        let tile = self.state.focused_tile;
-        if self
-            .state
-            .tab_states
-            .get(&tile)
-            .is_some_and(|ts| ts.search.active)
-        {
-            return Some(OverlayClaim::SearchFilter);
         }
         None
     }
@@ -198,10 +192,35 @@ impl App {
             if !handle.is_focused(window) {
                 window.focus(&handle, cx);
             }
-        } else if !self.terminal_has_focus(window, cx) {
-            let root = self.focus_handle.clone();
-            if !root.is_focused(window) {
-                window.focus(&root, cx);
+        } else {
+            let tile = self.state.focused_tile;
+            let wants_search_focus = self
+                .state
+                .tab_states
+                .get_mut(&tile)
+                .is_some_and(|ts| {
+                    let f = ts.search.focus;
+                    ts.search.focus = false;
+                    f
+                });
+            if wants_search_focus {
+                if let Some(input) = self.search_inputs.get(&tile) {
+                    let handle = input.read(cx).focus_handle(cx);
+                    if !handle.is_focused(window) {
+                        window.focus(&handle, cx);
+                    }
+                    return;
+                }
+            }
+            let search_has_focus = self
+                .search_inputs
+                .get(&tile)
+                .is_some_and(|i| i.read(cx).focus_handle(cx).is_focused(window));
+            if !self.terminal_has_focus(window, cx) && !search_has_focus {
+                let root = self.focus_handle.clone();
+                if !root.is_focused(window) {
+                    window.focus(&root, cx);
+                }
             }
         }
     }
@@ -266,6 +285,7 @@ impl App {
             OverlayClaim::Settings => Some(self.settings_focus_handle(window, cx)),
             OverlayClaim::BatchRename => Some(self.batch_focus_handle(window, cx)),
             OverlayClaim::RenamingProfile => Some(self.rename_profile_focus(window, cx)),
+            OverlayClaim::RenamingDrive => Some(self.rename_drive_focus(window, cx)),
             OverlayClaim::GettingStarted => {
                 if self.state.overlay.getting_started_step == 0 {
                     Some(self.getting_started_profile_focus(window, cx))
@@ -295,12 +315,6 @@ impl App {
                 self.rename_edit
                     .as_ref()
                     .map(|edit| edit.input.read(cx).focus_handle(cx))
-            }
-            OverlayClaim::SearchFilter => {
-                let tile = self.state.focused_tile;
-                self.search_inputs
-                    .get(&tile)
-                    .map(|input| input.read(cx).focus_handle(cx))
             }
         }
     }

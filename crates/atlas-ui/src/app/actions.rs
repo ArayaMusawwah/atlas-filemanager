@@ -442,9 +442,12 @@ impl App {
                         || self.state.overlay.show_guide
                         || self.state.ext.show_manager
                         || self.show_notifications
-                        || self.pending_permanent_delete.is_some();
+                        || self.pending_permanent_delete.is_some()
+                        || self.renaming_drive.is_some();
                     self.show_notifications = false;
                     self.pending_permanent_delete = None;
+                    self.renaming_drive = None;
+                    self.rename_drive_input = None;
                     self.breadcrumb_menu = None;
                     self.breadcrumb_menu_input = None;
                     self.breadcrumb_menu_sub = None;

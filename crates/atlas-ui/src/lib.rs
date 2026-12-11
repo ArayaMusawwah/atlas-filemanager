@@ -188,6 +188,19 @@ pub struct OpenSpaceLensForPath {
 
 #[derive(gpui::Action, Clone, PartialEq, Eq, serde::Deserialize)]
 #[action(namespace = atlas, no_json)]
+pub struct StartRenameLocalDrive {
+    pub path: std::path::PathBuf,
+    pub current_label: String,
+}
+
+#[derive(gpui::Action, Clone, PartialEq, Eq, serde::Deserialize)]
+#[action(namespace = atlas, no_json)]
+pub struct UnmountLocalDrive {
+    pub path: std::path::PathBuf,
+}
+
+#[derive(gpui::Action, Clone, PartialEq, Eq, serde::Deserialize)]
+#[action(namespace = atlas, no_json)]
 pub struct OpenPropertiesForPath {
     pub path: std::path::PathBuf,
 }
@@ -400,7 +413,6 @@ pub fn run_with_options(
             KeyBinding::new("ctrl-r", RefreshTab, Some("Atlas")),
             KeyBinding::new("ctrl-l", EditLocation, Some("Atlas")),
             KeyBinding::new("alt-up", NavParent, Some("Atlas")),
-            KeyBinding::new("backspace", NavBack, Some("Atlas")),
             // Open/rename/refresh and file clipboard keys resolve through the
             // profile command registry, so remapping removes the old binding.
             // Text input clipboard bindings remain owned by Input context.

@@ -1523,12 +1523,7 @@ impl App {
         };
 
         // Dropdown menu on the Plus button
-        let new_folder_handler = Box::new(|this: &mut Self, _| {
-            this.process_actions(vec![Action::CreateFolderFocused]);
-        });
-        let new_file_handler = Box::new(|this: &mut Self, _| {
-            this.process_actions(vec![Action::CreateFileFocused]);
-        });
+        let view_new = view.clone();
         let pill_plus_btn = gpui_component::button::Button::new(SharedString::from(format!("ab-new-{}", pane_id.0)))
             .ghost()
             .xsmall()
@@ -1541,39 +1536,36 @@ impl App {
             .cursor_pointer()
             .motion_feedback()
             .child(theme_icon(AtlasIcon::Plus, 14.0, muted, windows_theme))
-            .tooltip(move |window, cx| {
-                gpui_component::tooltip::Tooltip::new("New").build(window, cx)
-            })
+            .tooltip("New")
             .on_mouse_down(MouseButton::Left, |_, window, cx| {
                 window.prevent_default();
                 cx.stop_propagation();
             })
             .dropdown_menu_with_anchor(gpui::Anchor::BottomRight, move |menu, _window, _cx| {
-                let view_f = view.clone();
-                let view_ff = view.clone();
-                menu
-                    .item(
-                        PopupMenuItem::new(rust_i18n::t!("new_folder"))
-                            .icon(Icon::empty().path(AtlasIcon::Folder.path()))
-                            .on_click(move |_ev, _window, cx| {
-                                view_f.update(cx, |this, cx| {
-                                    this.activate_tab(pane_id);
-                                    new_folder_handler(this, cx);
-                                    cx.notify();
-                                });
-                            }),
-                    )
-                    .item(
-                        PopupMenuItem::new(rust_i18n::t!("new_file"))
-                            .icon(Icon::empty().path(AtlasIcon::File.path()))
-                            .on_click(move |_ev, _window, cx| {
-                                view_ff.update(cx, |this, cx| {
-                                    this.activate_tab(pane_id);
-                                    new_file_handler(this, cx);
-                                    cx.notify();
-                                });
-                            }),
-                    );
+                let view_f = view_new.clone();
+                let view_ff = view_new.clone();
+                menu.item(
+                    PopupMenuItem::new(rust_i18n::t!("new_folder"))
+                        .icon(Icon::empty().path(AtlasIcon::Folder.path()))
+                        .on_click(move |_ev, _window, cx| {
+                            view_f.update(cx, |this, cx| {
+                                this.activate_tab(pane_id);
+                                this.process_actions(vec![Action::CreateFolderFocused]);
+                                cx.notify();
+                            });
+                        }),
+                )
+                .item(
+                    PopupMenuItem::new(rust_i18n::t!("new_file"))
+                        .icon(Icon::empty().path(AtlasIcon::File.path()))
+                        .on_click(move |_ev, _window, cx| {
+                            view_ff.update(cx, |this, cx| {
+                                this.activate_tab(pane_id);
+                                this.process_actions(vec![Action::CreateFileFocused]);
+                                cx.notify();
+                            });
+                        }),
+                )
             });
 
         let mut pill = h_flex()

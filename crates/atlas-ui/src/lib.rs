@@ -61,7 +61,7 @@ pub(crate) mod shell_thumb;
 pub mod ui;
 pub(crate) mod ui_wake;
 
-use gpui::{px, size, App as GpuiApp, AppContext as _, KeyBinding, WindowBounds, WindowOptions};
+use gpui::{point, px, size, App as GpuiApp, AppContext as _, Bounds, KeyBinding, WindowBounds, WindowOptions};
 use gpui_component::{Root, ThemeRegistry, TitleBar};
 use std::time::Instant;
 
@@ -532,6 +532,33 @@ fn load_warm_preloaded(
     }
 }
 
+fn restored_window_bounds(
+    settings: &atlas_model::settings::Settings,
+    cx: &mut GpuiApp,
+) -> WindowBounds {
+    let Some([x, y, w, h]) = settings.window_bounds else {
+        return WindowBounds::centered(size(px(1280.), px(800.)), cx);
+    };
+    // Sanity check: finite, min size, max size
+    if !(w.is_finite() && h.is_finite() && x.is_finite() && y.is_finite())
+        || w < 900.0 || h < 560.0
+        || w > 100_000.0 || h > 100_000.0
+    {
+        return WindowBounds::centered(size(px(1280.), px(800.)), cx);
+    }
+    let b = Bounds::new(point(px(x), px(y)), size(px(w), px(h)));
+    // Off-screen guard: require overlap with some display's visible area
+    let on_screen = cx.displays().iter().any(|d| d.visible_bounds().intersects(&b));
+    if !on_screen {
+        return WindowBounds::centered(size(px(1280.), px(800.)), cx);
+    }
+    if settings.window_maximized {
+        WindowBounds::Maximized(b)
+    } else {
+        WindowBounds::Windowed(b)
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn open_atlas_window(
     cx: &mut GpuiApp,
@@ -543,6 +570,14 @@ fn open_atlas_window(
     hidden_preview_lab: bool,
     warm_resident: bool,
 ) {
+    // Load settings for window restore.
+    let window_bounds = if let Some(p) = preloaded.as_ref() {
+        restored_window_bounds(&p.settings, cx)
+    } else {
+        let s = atlas_core::util::config::load_settings();
+        restored_window_bounds(&s, cx)
+    };
+
     let window_options = WindowOptions {
         // Windows delivers demand-driven frames through WM_PAINT. A hidden
         // window may never receive it, so visibility cannot wait for a frame.
@@ -552,7 +587,7 @@ fn open_atlas_window(
         // active scrolling/hovering/loading frames to 30 FPS when unfocused.
         inactive_frame_interval: None,
         titlebar: Some(TitleBar::title_bar_options()),
-        window_bounds: Some(WindowBounds::centered(size(px(1280.), px(800.)), cx)),
+        window_bounds: Some(window_bounds),
         window_min_size: Some(size(px(900.), px(560.))),
         app_id: Some("atlas".to_string()),
         ..Default::default()
@@ -568,6 +603,20 @@ fn open_atlas_window(
         window.set_window_title("Atlas");
         let initial_paths = initial_paths.clone();
         let view = cx.new(|cx| {
+            // Track last windowed bounds so restore keeps correct size when maximized on close.
+            cx.observe_window_bounds(window, |app: &mut app::App, window, _cx| {
+                if !window.is_maximized() {
+                    let b = window.bounds();
+                    app.state.settings.window_bounds = Some([
+                        f32::from(b.origin.x),
+                        f32::from(b.origin.y),
+                        f32::from(b.size.width),
+                        f32::from(b.size.height),
+                    ]);
+                }
+            })
+            .detach();
+
             if let Some(preloaded) = preloaded {
                 app::App::new_with_preloaded(
                     handle,
@@ -652,14 +701,28 @@ fn open_atlas_window(
         // about to quit, gated by the user's autosave-session setting.
         let weak_app = view.downgrade();
         let closing_app = view.downgrade();
-        window.on_window_should_close(cx, move |_, cx| {
+        window.on_window_should_close(cx, move |window, cx| {
+            let maximized = window.is_maximized();
+            let bounds = window.bounds();
+            let snapshot = if maximized {
+                None
+            } else {
+                Some([bounds.origin.x.into(), bounds.origin.y.into(), bounds.size.width.into(), bounds.size.height.into()])
+            };
             let allowed = closing_app
                 .update(cx, |app, cx| {
                     let allowed = app.close_native_vault(false);
                     // The title-bar close destroys the window (and this
                     // view) before `on_app_quit` runs, so persist here.
                     if allowed {
+                        if let Some(v) = snapshot {
+                            app.state.settings.window_bounds = Some(v);
+                        }
+                        app.state.settings.window_maximized = maximized;
                         app.save_on_quit();
+                        // Window geometry persists regardless of the
+                        // autosave-session toggle (it is not pane layout).
+                        atlas_core::util::config::save_settings(&app.state.settings);
                     }
                     cx.notify();
                     allowed

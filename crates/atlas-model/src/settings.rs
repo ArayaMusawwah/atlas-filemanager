@@ -177,6 +177,12 @@ pub struct Settings {
     pub native_executable_icons: bool,
     /// Convert / Actions radial menu preferences.
     pub ring: RingPrefs,
+    /// Last saved main-window geometry: (x, y, width, height) in logical
+    /// pixels. `None` (or out-of-range values) falls back to the 1280×800
+    /// centered default on the next launch.
+    pub window_bounds: Option<[f32; 4]>,
+    /// Whether the main window was maximized when last closed.
+    pub window_maximized: bool,
 }
 
 /// Convert / Actions ring preferences. Unknown action ids (from a newer or
@@ -339,6 +345,8 @@ impl Default for Settings {
             getting_started_seen: false,
             vim_mode: false,
             ring: RingPrefs::default(),
+            window_bounds: None,
+            window_maximized: false,
         }
     }
 }

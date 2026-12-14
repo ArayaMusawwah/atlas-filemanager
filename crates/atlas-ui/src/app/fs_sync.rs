@@ -1143,7 +1143,7 @@ impl App {
         });
     }
 
-    /// Open a native folder picker off the UI thread and extract `archives`
+    /// Open the native in-app folder picker and extract `archives`
     /// into the selected directory.
     pub(crate) fn prompt_extract_archives_to(&mut self, archives: Vec<PathBuf>) {
         if archives.is_empty() {
@@ -1158,21 +1158,16 @@ impl App {
                     .active_tab_data()
                     .and_then(|t| t.location.fs_dir())
                     .map(std::path::Path::to_path_buf)
-            });
-        let tx = self.tx.clone();
-        self.rt.spawn(async move {
-            let mut dialog = rfd::AsyncFileDialog::new();
-            if let Some(dir) = start_dir {
-                dialog = dialog.set_directory(dir);
-            }
-            if let Some(handle) = dialog.pick_folder().await {
-                let _ = tx.send(BgResult::ExtractArchivesTo {
-                    archives,
-                    dest: handle.path().to_path_buf(),
-                });
-                crate::ui_wake::wake();
-            }
+            })
+            .or_else(dirs::home_dir)
+            .unwrap_or_else(|| PathBuf::from("/"));
+        let subdirs = crate::ui::overlays::extract_to::list_subdirs(&start_dir);
+        self.extract_pick = Some(crate::app::ExtractPickState {
+            archives,
+            current_dir: start_dir,
+            subdirs,
         });
+        self.extract_pick_input = None;
     }
 }
 

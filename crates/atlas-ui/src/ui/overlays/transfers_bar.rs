@@ -129,13 +129,13 @@ fn local_transfer_row(
     danger: gpui::Hsla,
 ) -> impl IntoElement {
     let fraction = if op.bytes_total > 0 {
-        op.bytes_done as f32 / op.bytes_total as f32
+        (op.bytes_done as f32 / op.bytes_total as f32).clamp(0.0, 1.0)
     } else if op.total > 0 {
-        op.done as f32 / op.total as f32
+        let ratio = op.done as f32 / op.total as f32;
+        if op.done == 0 { 0.15 } else { ratio.clamp(0.0, 1.0) }
     } else {
-        0.0
-    }
-    .clamp(0.0, 1.0);
+        0.15
+    };
     let elapsed = op.started_at.elapsed().as_secs_f64();
     let bytes_per_second = if elapsed >= 0.5 {
         (op.bytes_done as f64 / elapsed) as u64
@@ -151,6 +151,7 @@ fn local_transfer_row(
         .current_file
         .file_name()
         .map(|name| name.to_string_lossy().into_owned())
+        .filter(|name| !name.is_empty())
         .unwrap_or_else(|| op.label.clone());
     let detail = if op.bytes_total > 0 {
         format!(

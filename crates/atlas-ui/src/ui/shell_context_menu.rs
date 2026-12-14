@@ -2071,9 +2071,15 @@ impl App {
                 if !menu_paths.is_empty() {
                     let (tx, rx) = flume::bounded::<Result<String, String>>(1);
                     let tile = self.state.focused_tile;
+                    let (op_id, _) = self
+                        .state
+                        .ops
+                        .start_op_labeled(menu_paths.len(), "Compressing archive...".to_string());
                     cx.spawn(async move |this, cx| {
                         if let Ok(res) = rx.recv_async().await {
                             let _ = this.update(cx, |app, cx| {
+                                app.state.ops.active_ops.remove(&op_id);
+                                app.operation_feedback.borrow_mut().finish(op_id);
                                 match res {
                                     Ok(msg) => {
                                         app.toast_info(msg);
@@ -2081,6 +2087,12 @@ impl App {
                                     }
                                     Err(err) => app.toast_error(err),
                                 }
+                                cx.notify();
+                            });
+                        } else {
+                            let _ = this.update(cx, |app, cx| {
+                                app.state.ops.active_ops.remove(&op_id);
+                                app.operation_feedback.borrow_mut().finish(op_id);
                                 cx.notify();
                             });
                         }
@@ -3005,6 +3017,13 @@ impl App {
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_else(|| format!("archive.{ext}"));
         self.toast_info(format!("Compressing {out_name}..."));
+        let (op_id, _) = self
+            .state
+            .ops
+            .start_op_labeled(1, format!("Compressing {out_name}"));
+        if let Some(op) = self.state.ops.active_ops.get_mut(&op_id) {
+            op.current_file = out_path.clone();
+        }
         let tile = self.state.focused_tile;
         cx.spawn(async move |this, cx| {
             let res = smol::unblock(move || {
@@ -3028,6 +3047,8 @@ impl App {
             })
             .await;
             let _ = this.update(cx, |app, cx| {
+                app.state.ops.active_ops.remove(&op_id);
+                app.operation_feedback.borrow_mut().finish(op_id);
                 match res {
                     Ok(out) if out.status.success() => {
                         app.toast_info(format!("Created {out_name}"));
@@ -3060,6 +3081,15 @@ impl App {
             return;
         };
         self.toast_info("Extracting with karc...".to_string());
+        let total_archives = paths.len();
+        let (op_id, _) = self
+            .state
+            .ops
+            .start_op_labeled(total_archives, "Extracting archive...".to_string());
+        if let Some(op) = self.state.ops.active_ops.get_mut(&op_id) {
+            op.current_file = first.clone();
+        }
+        let tx = self.tx.clone();
         let tile = self.state.focused_tile;
         let trash_paths = if trash_after {
             Some(paths.clone())
@@ -3068,7 +3098,15 @@ impl App {
         };
         cx.spawn(async move |this, cx| {
             let res = smol::unblock(move || -> Result<(), String> {
-                for archive in &paths {
+                for (idx, archive) in paths.iter().enumerate() {
+                    let _ = tx.send(atlas_model::app_state::BgResult::OpProgress {
+                        id: op_id,
+                        done: idx as u64,
+                        total: total_archives as u64,
+                        bytes_done: 0,
+                        bytes_total: 0,
+                        current_file: archive.clone(),
+                    });
                     let mut cmd = std::process::Command::new("karc");
                     cmd.current_dir(&parent).arg("x").arg(archive);
                     if to_subfolder {
@@ -3090,6 +3128,8 @@ impl App {
             })
             .await;
             let _ = this.update(cx, |app, cx| {
+                app.state.ops.active_ops.remove(&op_id);
+                app.operation_feedback.borrow_mut().finish(op_id);
                 match res {
                     Ok(()) => {
                         if let Some(to_trash) = trash_paths {

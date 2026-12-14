@@ -343,6 +343,8 @@ pub struct App {
     pub(crate) rename_profile_input: Option<Entity<InputState>>,
     pub(crate) renaming_drive: Option<(PathBuf, String)>,
     pub(crate) rename_drive_input: Option<Entity<InputState>>,
+    pub(crate) extract_pick: Option<ExtractPickState>,
+    pub(crate) extract_pick_input: Option<Entity<InputState>>,
     pub(crate) getting_started_profile_input: Option<Entity<InputState>>,
     /// Native input backing create/rename tag.
     pub(crate) create_tag_input: Option<Entity<InputState>>,
@@ -1239,6 +1241,12 @@ pub(crate) struct NotificationEntry {
     pub(crate) kind: atlas_model::overlay::ToastKind,
     pub(crate) message: String,
     pub(crate) timestamp: String,
+}
+
+pub(crate) struct ExtractPickState {
+    pub(crate) archives: Vec<PathBuf>,
+    pub(crate) current_dir: PathBuf,
+    pub(crate) subdirs: Vec<PathBuf>,
 }
 
 /// Per-tab interaction state for the inspector image preview. `zoom` is a multiplier

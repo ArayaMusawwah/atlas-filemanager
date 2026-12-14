@@ -385,7 +385,8 @@ fn list_dir_portable(
         };
         let meta = de.metadata().ok();
         let size = if is_dir {
-            None
+            // Directory inode/apparent size (cheap stat, non-recursive).
+            meta.as_ref().map(std::fs::Metadata::len)
         } else if is_symlink {
             target_meta
                 .as_ref()

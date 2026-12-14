@@ -1255,13 +1255,11 @@ impl App {
                 rust_i18n::t!("inspector_type_label").to_string(),
                 type_label,
             ));
-            if !is_dir {
-                if let Some(size) = entry.size {
-                    properties.push((
-                        "Size".to_string(),
-                        format!("{} ({size} B)", format_size(size)),
-                    ));
-                }
+            if let Some(size) = entry.size {
+                properties.push((
+                    "Size".to_string(),
+                    format!("{} ({size} B)", format_size(size)),
+                ));
             }
             properties.push((
                 rust_i18n::t!("inspector_location").to_string(),

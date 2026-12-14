@@ -94,6 +94,7 @@ pub(crate) struct TerminalPanel {
     rows: u16,
     cell_width: f32,
     last_cwd: PathBuf,
+    pending_cwd: Option<(PathBuf, Instant)>,
     cwd_tx: flume::Sender<PathBuf>,
     last_cwd_poll: Instant,
     exited: Arc<std::sync::atomic::AtomicBool>,
@@ -243,6 +244,7 @@ impl TerminalPanel {
             rows: DEFAULT_ROWS,
             cell_width: 7.8,
             last_cwd: initial_dir,
+            pending_cwd: None,
             cwd_tx,
             last_cwd_poll: Instant::now(),
             exited: parts.exited,
@@ -261,6 +263,7 @@ impl TerminalPanel {
             return;
         }
         self.last_cwd = dir.to_path_buf();
+        self.pending_cwd = Some((dir.to_path_buf(), Instant::now()));
         let cmd = format_cd_command(dir);
         self.write_bytes(cmd.as_bytes());
     }
@@ -271,6 +274,18 @@ impl TerminalPanel {
         }
         self.last_cwd_poll = Instant::now();
         if let Some(cwd) = read_child_cwd(self.child_pid) {
+            if let Some((target, since)) = &self.pending_cwd {
+                if cwd == *target {
+                    self.pending_cwd = None;
+                    self.last_cwd = cwd;
+                } else if since.elapsed() >= Duration::from_secs(10) {
+                    // Timeout waiting for busy shell `cd`; adopt live cwd without
+                    // snapping the file pane back.
+                    self.pending_cwd = None;
+                    self.last_cwd = cwd;
+                }
+                return;
+            }
             if cwd != self.last_cwd && cwd.is_dir() {
                 self.last_cwd = cwd.clone();
                 let _ = self.cwd_tx.try_send(cwd);
@@ -363,8 +378,9 @@ impl TerminalPanel {
         false
     }
 
-    fn handle_key_down(&mut self, ev: &KeyDownEvent, _window: &mut Window, cx: &mut Context<Self>) {
+    fn handle_key_down(&mut self, ev: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         if self.process_keystroke(&ev.keystroke, cx) {
+            window.prevent_default();
             cx.stop_propagation();
         }
     }

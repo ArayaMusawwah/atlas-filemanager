@@ -950,6 +950,8 @@ impl App {
             rename_profile_input: None,
             renaming_drive: None,
             rename_drive_input: None,
+            extract_pick: None,
+            extract_pick_input: None,
             getting_started_profile_input: None,
             create_tag_input: None,
             renaming_profile_idx: None,

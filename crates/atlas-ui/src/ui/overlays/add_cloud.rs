@@ -171,6 +171,46 @@ impl App {
             self.connect_network_share(cx);
             return;
         }
+        if self.state.cloud.add_form.kind == AddRemoteKind::Sftp {
+            let host = self.state.cloud.add_form.host.trim().to_string();
+            if host.is_empty() {
+                self.state.cloud.last_error = Some(rust_i18n::t!("cloud_host_required").into());
+                return;
+            }
+            let port_str = self.state.cloud.add_form.port.trim();
+            let port: u16 = if port_str.is_empty() {
+                22
+            } else if let Ok(p) = port_str.parse() {
+                p
+            } else {
+                self.state.cloud.last_error = Some("Invalid SFTP port".to_string());
+                return;
+            };
+            let user = self.state.cloud.add_form.user.trim().to_string();
+            let pass = self.state.cloud.add_form.password.clone();
+            self.state.cloud.share_connecting = true;
+            self.state.cloud.last_error = None;
+            cx.spawn(async move |this, cx| {
+                let res = smol::unblock(move || test_sftp_connection(&host, port, &user, &pass)).await;
+                let _ = this.update(cx, |app, cx| {
+                    app.state.cloud.share_connecting = false;
+                    match res {
+                        Ok(()) => {
+                            app.handle_cloud_action(CloudAction::SubmitAddRemote);
+                            if !app.state.cloud.show_add_dialog {
+                                app.cloud_add_inputs = None;
+                            }
+                        }
+                        Err(err) => {
+                            app.state.cloud.last_error = Some(err);
+                        }
+                    }
+                    cx.notify();
+                });
+            })
+            .detach();
+            return;
+        }
         self.handle_cloud_action(CloudAction::SubmitAddRemote);
         // Keep what the user typed while a validation error is shown.
         if !self.state.cloud.show_add_dialog {
@@ -605,4 +645,96 @@ impl App {
             cx,
         )
     }
+}
+
+fn test_sftp_connection(host: &str, port: u16, user: &str, password: &str) -> Result<(), String> {
+    use std::net::{TcpStream, ToSocketAddrs};
+    use std::time::Duration;
+
+    let addrs: Vec<_> = (host, port)
+        .to_socket_addrs()
+        .map_err(|e| format!("Cannot resolve {host}:{port}: {e}"))?
+        .collect();
+    let Some(first_addr) = addrs.first() else {
+        return Err(format!("No address found for {host}:{port}"));
+    };
+    let mut last_err = None;
+    let mut connected = false;
+    for addr in &addrs {
+        match TcpStream::connect_timeout(addr, Duration::from_secs(5)) {
+            Ok(_) => {
+                connected = true;
+                break;
+            }
+            Err(e) => last_err = Some(e),
+        }
+    }
+    if !connected {
+        return Err(format!(
+            "Cannot reach {first_addr}: {}",
+            last_err.map_or_else(|| "connection failed".to_string(), |e| e.to_string())
+        ));
+    }
+
+    let target = if user.is_empty() {
+        host.to_string()
+    } else {
+        format!("{user}@{host}")
+    };
+    let port_str = port.to_string();
+
+    if password.is_empty() {
+        if let Ok(out) = std::process::Command::new("ssh")
+            .args([
+                "-p",
+                &port_str,
+                "-o",
+                "BatchMode=yes",
+                "-o",
+                "StrictHostKeyChecking=accept-new",
+                "-o",
+                "ConnectTimeout=6",
+                &target,
+                "true",
+            ])
+            .output()
+        {
+            if !out.status.success() {
+                let msg = String::from_utf8_lossy(&out.stderr).trim().to_string();
+                return Err(if msg.is_empty() {
+                    format!("SFTP authentication failed ({})", out.status)
+                } else {
+                    format!("SFTP test failed: {msg}")
+                });
+            }
+        }
+    } else if let Ok(out) = std::process::Command::new("sshpass")
+        .arg("-p")
+        .arg(password)
+        .args([
+            "ssh",
+            "-p",
+            &port_str,
+            "-o",
+            "StrictHostKeyChecking=accept-new",
+            "-o",
+            "ConnectTimeout=6",
+            "-o",
+            "NumberOfPasswordPrompts=1",
+            &target,
+            "true",
+        ])
+        .output()
+    {
+        if !out.status.success() {
+            let msg = String::from_utf8_lossy(&out.stderr).trim().to_string();
+            return Err(if msg.is_empty() {
+                format!("SFTP authentication failed ({})", out.status)
+            } else {
+                format!("SFTP test failed: {msg}")
+            });
+        }
+    }
+
+    Ok(())
 }

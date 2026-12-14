@@ -55,6 +55,7 @@ pub(crate) enum OverlayClaim {
     BatchRename,
     RenamingProfile,
     RenamingDrive,
+    ExtractPick,
     GettingStarted,
     CreatingTag,
     #[cfg(feature = "provider-host")]
@@ -122,6 +123,9 @@ impl App {
         }
         if self.renaming_drive.is_some() {
             return Some(OverlayClaim::RenamingDrive);
+        }
+        if self.extract_pick.is_some() {
+            return Some(OverlayClaim::ExtractPick);
         }
         if o.show_getting_started {
             return Some(OverlayClaim::GettingStarted);
@@ -286,6 +290,7 @@ impl App {
             OverlayClaim::BatchRename => Some(self.batch_focus_handle(window, cx)),
             OverlayClaim::RenamingProfile => Some(self.rename_profile_focus(window, cx)),
             OverlayClaim::RenamingDrive => Some(self.rename_drive_focus(window, cx)),
+            OverlayClaim::ExtractPick => Some(self.extract_pick_focus(window, cx)),
             OverlayClaim::GettingStarted => {
                 if self.state.overlay.getting_started_step == 0 {
                     Some(self.getting_started_profile_focus(window, cx))

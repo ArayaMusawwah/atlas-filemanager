@@ -547,9 +547,13 @@ fn restored_window_bounds(
         return WindowBounds::centered(size(px(1280.), px(800.)), cx);
     }
     let b = Bounds::new(point(px(x), px(y)), size(px(w), px(h)));
-    // Off-screen guard: require overlap with some display's visible area
-    let on_screen = cx.displays().iter().any(|d| d.visible_bounds().intersects(&b));
-    if !on_screen {
+    // Size guard: some display must be able to host the saved size. Position is
+    // ignored: Wayland managers own window placement and report origin (0,0).
+    let fits = cx
+        .displays()
+        .iter()
+        .any(|d| d.visible_bounds().size.width >= px(w) && d.visible_bounds().size.height >= px(h));
+    if !fits {
         return WindowBounds::centered(size(px(1280.), px(800.)), cx);
     }
     if settings.window_maximized {
@@ -603,17 +607,23 @@ fn open_atlas_window(
         window.set_window_title("Atlas");
         let initial_paths = initial_paths.clone();
         let view = cx.new(|cx| {
-            // Track last windowed bounds so restore keeps correct size when maximized on close.
+            // Track window geometry. On Wayland the origin is always (0,0), so only
+            // size is meaningful. `window_bounds()` returns the pre-maximize restore
+            // bounds inside `Maximized(_)`, unlike `bounds()` which reports the full
+            // maximized geometry, and it also carries the current maximized state.
             cx.observe_window_bounds(window, |app: &mut app::App, window, _cx| {
-                if !window.is_maximized() {
-                    let b = window.bounds();
-                    app.state.settings.window_bounds = Some([
-                        f32::from(b.origin.x),
-                        f32::from(b.origin.y),
-                        f32::from(b.size.width),
-                        f32::from(b.size.height),
-                    ]);
-                }
+                let (b, maximized) = match window.window_bounds() {
+                    WindowBounds::Windowed(b) => (b, false),
+                    WindowBounds::Maximized(b) => (b, true),
+                    WindowBounds::Fullscreen(b) => (b, false),
+                };
+                app.state.settings.window_bounds = Some([
+                    f32::from(b.origin.x),
+                    f32::from(b.origin.y),
+                    f32::from(b.size.width),
+                    f32::from(b.size.height),
+                ]);
+                app.state.settings.window_maximized = maximized;
             })
             .detach();
 
@@ -702,13 +712,20 @@ fn open_atlas_window(
         let weak_app = view.downgrade();
         let closing_app = view.downgrade();
         window.on_window_should_close(cx, move |window, cx| {
-            let maximized = window.is_maximized();
-            let bounds = window.bounds();
-            let snapshot = if maximized {
-                None
-            } else {
-                Some([bounds.origin.x.into(), bounds.origin.y.into(), bounds.size.width.into(), bounds.size.height.into()])
+            // Use `window_bounds()` so a maximized window persists its pre-maximize
+            // restore size (Wayland `bounds()` is the full maximized geometry with
+            // a meaningless origin). The enum also reports the maximized state.
+            let (bounds, maximized) = match window.window_bounds() {
+                WindowBounds::Windowed(b) => (b, false),
+                WindowBounds::Maximized(b) => (b, true),
+                WindowBounds::Fullscreen(b) => (b, false),
             };
+            let snapshot = Some([
+                f32::from(bounds.origin.x),
+                f32::from(bounds.origin.y),
+                f32::from(bounds.size.width),
+                f32::from(bounds.size.height),
+            ]);
             let allowed = closing_app
                 .update(cx, |app, cx| {
                     let allowed = app.close_native_vault(false);

@@ -1537,10 +1537,6 @@ impl App {
             .motion_feedback()
             .child(theme_icon(AtlasIcon::Plus, 14.0, muted, windows_theme))
             .tooltip("New")
-            .on_mouse_down(MouseButton::Left, |_, window, cx| {
-                window.prevent_default();
-                cx.stop_propagation();
-            })
             .dropdown_menu_with_anchor(gpui::Anchor::BottomRight, move |menu, _window, _cx| {
                 let view_f = view_new.clone();
                 let view_ff = view_new.clone();
@@ -1673,7 +1669,7 @@ impl App {
 
         h_flex()
             .absolute()
-            .bottom_2()
+            .top_2()
             .right_2()
             .child(pill)
             .into_any_element()

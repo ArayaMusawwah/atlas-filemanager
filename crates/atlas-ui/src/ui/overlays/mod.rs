@@ -128,6 +128,9 @@ impl App {
         if self.renaming_drive.is_some() {
             layers.push(self.render_rename_drive(window, cx));
         }
+        if self.extract_pick.is_some() {
+            layers.push(self.render_extract_pick(window, cx));
+        }
         #[cfg(feature = "provider-host")]
         if self.state.cloud.show_add_dialog {
             layers.push(self.render_add_cloud(window, cx));
@@ -247,6 +250,7 @@ mod create_tag;
 mod delete_confirm;
 mod ext_manager;
 mod ext_prompt;
+pub(crate) mod extract_to;
 mod getting_started;
 mod guide;
 pub(crate) mod legal;

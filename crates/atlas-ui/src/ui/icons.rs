@@ -427,11 +427,8 @@ fn atlas_logo_image(dark: bool) -> std::sync::Arc<gpui::RenderImage> {
     }
 }
 
-pub(crate) fn themed_atlas_logo(size: f32, dark: bool) -> AnyElement {
-    img(atlas_logo_image(dark))
-        .size(crate::ui::rem_px(size))
-        .flex_none()
-        .into_any_element()
+pub(crate) fn themed_atlas_logo(size: f32, _dark: bool) -> AnyElement {
+    atlas_logo(size)
 }
 
 /// Fallback file-type icon (built-in liquid-glass PNG set), used when the active

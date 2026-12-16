@@ -182,7 +182,7 @@ impl App {
                 }),
             );
         }
-        h_flex()
+        let crumb_row = h_flex()
             .w_full()
             .min_w(px(0.0))
             .items_center()
@@ -195,8 +195,18 @@ impl App {
                     .min_w(px(0.0))
                     .overflow_x_scroll()
                     .child(tools),
-            )
-            .into_any_element()
+            );
+        if self.state.focused_tile == pane_id {
+            v_flex()
+                .w_full()
+                .min_w(px(0.0))
+                .bg(wrapper_bg)
+                .child(crumb_row)
+                .child(self.render_pane_action_pill(pane_id, view, cx))
+                .into_any_element()
+        } else {
+            crumb_row.into_any_element()
+        }
     }
 
     fn render_crumb_strip_body(
@@ -1449,13 +1459,14 @@ impl App {
             .into_any_element()
     }
 
-    /// Contextual floating action toolbar anchored to the bottom-center of the
-    /// active pane: always shows New Folder (+ Paste when clipboard has files),
-    /// and expands with Cut / Copy / Rename / Duplicate / Trash when items are selected.
+    /// Contextual action toolbar inlined into the crumb strip of the focused pane:
+    /// always shows New (+ Paste when clipboard has files), and expands with
+    /// Cut / Copy / Rename / Duplicate / Trash when items are selected.
     pub(crate) fn render_pane_action_pill(
-        &mut self,
+        &self,
         pane_id: TabId,
-        cx: &mut Context<Self>,
+        view: &Entity<App>,
+        cx: &gpui::App,
     ) -> AnyElement {
         let is_archive = self
             .tab_data_for(pane_id)
@@ -1483,7 +1494,7 @@ impl App {
         };
         let hover_bg = control_hover(fg);
         let windows_theme = is_windows_theme(&self.state.profiles.active().theme);
-        let view = cx.entity();
+        let view = view.clone();
 
         let action_btn = |id: String,
                           icon: AtlasIcon,
@@ -1564,18 +1575,17 @@ impl App {
                 )
             });
 
-        let mut pill = h_flex()
-            .id(SharedString::from(format!("action-pill-{}", pane_id.0)))
-            .px_1()
-            .h(crate::ui::rem_px(PILL_HEIGHT))
-            .gap_0p5()
+        let mut bar = h_flex()
+            .id(SharedString::from(format!("action-bar-{}", pane_id.0)))
+            .w_full()
+            .min_w(px(0.0))
+            .px_2()
+            .py_1()
+            .gap_1()
             .items_center()
-            .rounded_xl()
-            .border_1()
-            .border_color(controls.border)
-            .bg(pill_surface)
-            .when(is_glass, |s| s.backdrop_blur(px(12.0)))
-            .raised_surface()
+            .border_t_1()
+            .border_b_1()
+            .border_color(border.opacity(0.35))
             .on_mouse_down(MouseButton::Left, |_, _, cx| {
                 cx.stop_propagation();
             })
@@ -1583,7 +1593,7 @@ impl App {
 
         if has_clipboard {
             if let Some(dest) = fs_dir {
-                pill = pill.child(action_btn(
+                bar = bar.child(action_btn(
                     format!("ab-paste-{}", pane_id.0),
                     AtlasIcon::Clipboard,
                     "Paste (Ctrl+V)",
@@ -1601,13 +1611,20 @@ impl App {
             let copy_paths = selected.clone();
             let dup_paths = selected.clone();
             let trash_paths = selected;
-            pill = pill
+            bar = bar
                 .child(
                     div()
                         .w(px(1.0))
                         .h(crate::ui::rem_px(16.0))
                         .mx_0p5()
                         .bg(border.opacity(0.35)),
+                )
+                .child(
+                    div()
+                        .px_1p5()
+                        .text_xs()
+                        .text_color(muted)
+                        .child(format!("{sel_count} selected")),
                 )
                 .child(action_btn(
                     format!("ab-cut-{}", pane_id.0),
@@ -1630,7 +1647,7 @@ impl App {
                     }),
                 ));
             if sel_count == 1 {
-                pill = pill.child(action_btn(
+                bar = bar.child(action_btn(
                     format!("ab-rename-{}", pane_id.0),
                     AtlasIcon::PencilSimple,
                     "Rename (F2)",
@@ -1641,7 +1658,7 @@ impl App {
                     }),
                 ));
             }
-            pill = pill
+            bar = bar
                 .child(action_btn(
                     format!("ab-dup-{}", pane_id.0),
                     AtlasIcon::SelectionAll,
@@ -1667,12 +1684,7 @@ impl App {
                 ));
         }
 
-        h_flex()
-            .absolute()
-            .top_2()
-            .right_2()
-            .child(pill)
-            .into_any_element()
+        bar.into_any_element()
     }
 }
 

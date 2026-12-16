@@ -952,6 +952,7 @@ impl App {
             rename_drive_input: None,
             extract_pick: None,
             extract_pick_input: None,
+            action_bar_new_open: false,
             getting_started_profile_input: None,
             create_tag_input: None,
             renaming_profile_idx: None,

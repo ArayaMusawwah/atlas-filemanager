@@ -345,6 +345,7 @@ pub struct App {
     pub(crate) rename_drive_input: Option<Entity<InputState>>,
     pub(crate) extract_pick: Option<ExtractPickState>,
     pub(crate) extract_pick_input: Option<Entity<InputState>>,
+    pub(crate) action_bar_new_open: bool,
     pub(crate) getting_started_profile_input: Option<Entity<InputState>>,
     /// Native input backing create/rename tag.
     pub(crate) create_tag_input: Option<Entity<InputState>>,

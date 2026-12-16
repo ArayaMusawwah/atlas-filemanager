@@ -1533,47 +1533,49 @@ impl App {
                 })
         };
 
-        // Dropdown menu on the Plus button
-        let view_new = view.clone();
-        let pill_plus_btn = gpui_component::button::Button::new(SharedString::from(format!("ab-new-{}", pane_id.0)))
-            .ghost()
-            .xsmall()
-            .px_1p5()
-            .h(crate::ui::rem_px(PILL_HEIGHT - 6.0))
-            .flex()
-            .items_center()
-            .justify_center()
-            .rounded_md()
-            .cursor_pointer()
-            .motion_feedback()
-            .child(theme_icon(AtlasIcon::Plus, 14.0, muted, windows_theme))
-            .tooltip("New")
-            .dropdown_menu_with_anchor(gpui::Anchor::BottomRight, move |menu, _window, _cx| {
-                let view_f = view_new.clone();
-                let view_ff = view_new.clone();
-                menu.item(
-                    PopupMenuItem::new(rust_i18n::t!("new_folder"))
-                        .icon(Icon::empty().path(AtlasIcon::Folder.path()))
-                        .on_click(move |_ev, _window, cx| {
-                            view_f.update(cx, |this, cx| {
-                                this.activate_tab(pane_id);
-                                this.process_actions(vec![Action::CreateFolderFocused]);
-                                cx.notify();
-                            });
-                        }),
-                )
-                .item(
-                    PopupMenuItem::new(rust_i18n::t!("new_file"))
-                        .icon(Icon::empty().path(AtlasIcon::File.path()))
-                        .on_click(move |_ev, _window, cx| {
-                            view_ff.update(cx, |this, cx| {
-                                this.activate_tab(pane_id);
-                                this.process_actions(vec![Action::CreateFileFocused]);
-                                cx.notify();
-                            });
-                        }),
-                )
-            });
+        let new_open = self.action_bar_new_open;
+        let pill_plus_btn = action_btn(
+            format!("ab-new-{}", pane_id.0),
+            AtlasIcon::Plus,
+            if new_open { "Close" } else { "New..." },
+            if new_open { fg } else { muted },
+            fg,
+            Box::new(|this, _| {
+                this.action_bar_new_open = !this.action_bar_new_open;
+            }),
+        );
+
+        let text_action_btn = |id: String,
+                               icon: AtlasIcon,
+                               label: &'static str,
+                               on_click: Box<dyn Fn(&mut Self, &mut Context<Self>) + 'static>| {
+            let view = view.clone();
+            h_flex()
+                .id(SharedString::from(id))
+                .px_2()
+                .h(crate::ui::rem_px(PILL_HEIGHT - 6.0))
+                .gap_1()
+                .items_center()
+                .rounded_md()
+                .cursor_pointer()
+                .motion_feedback()
+                .hover(move |s| s.bg(hover_bg))
+                .child(theme_icon(icon, 13.0, fg, windows_theme))
+                .child(div().text_xs().text_color(fg).child(label))
+                .on_mouse_down(MouseButton::Left, |_, window, cx| {
+                    window.prevent_default();
+                    cx.stop_propagation();
+                })
+                .on_click(move |_, _, cx| {
+                    cx.stop_propagation();
+                    view.update(cx, |this, cx| {
+                        this.activate_tab(pane_id);
+                        this.action_bar_new_open = false;
+                        on_click(this, cx);
+                        cx.notify();
+                    });
+                })
+        };
 
         let mut bar = h_flex()
             .id(SharedString::from(format!("action-bar-{}", pane_id.0)))
@@ -1589,7 +1591,25 @@ impl App {
             .on_mouse_down(MouseButton::Left, |_, _, cx| {
                 cx.stop_propagation();
             })
-            .child(pill_plus_btn);
+            .child(pill_plus_btn)
+            .when(new_open, |b| {
+                b.child(text_action_btn(
+                    format!("ab-new-folder-{}", pane_id.0),
+                    AtlasIcon::Folder,
+                    "New Folder",
+                    Box::new(|this, _| {
+                        this.process_actions(vec![Action::CreateFolderFocused]);
+                    }),
+                ))
+                .child(text_action_btn(
+                    format!("ab-new-file-{}", pane_id.0),
+                    AtlasIcon::File,
+                    "New File",
+                    Box::new(|this, _| {
+                        this.process_actions(vec![Action::CreateFileFocused]);
+                    }),
+                ))
+            });
 
         if has_clipboard {
             if let Some(dest) = fs_dir {

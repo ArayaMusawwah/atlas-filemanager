@@ -1533,49 +1533,26 @@ impl App {
                 })
         };
 
-        let new_open = self.action_bar_new_open;
-        let pill_plus_btn = action_btn(
-            format!("ab-new-{}", pane_id.0),
-            AtlasIcon::Plus,
-            if new_open { "Close" } else { "New..." },
-            if new_open { fg } else { muted },
+        let new_folder_btn = action_btn(
+            format!("ab-new-folder-{}", pane_id.0),
+            AtlasIcon::Folder,
+            "New Folder (Ctrl+Shift+N)",
+            muted,
             fg,
             Box::new(|this, _| {
-                this.action_bar_new_open = !this.action_bar_new_open;
+                this.process_actions(vec![Action::CreateFolderFocused]);
             }),
         );
-
-        let text_action_btn = |id: String,
-                               icon: AtlasIcon,
-                               label: &'static str,
-                               on_click: Box<dyn Fn(&mut Self, &mut Context<Self>) + 'static>| {
-            let view = view.clone();
-            h_flex()
-                .id(SharedString::from(id))
-                .px_2()
-                .h(crate::ui::rem_px(PILL_HEIGHT - 6.0))
-                .gap_1()
-                .items_center()
-                .rounded_md()
-                .cursor_pointer()
-                .motion_feedback()
-                .hover(move |s| s.bg(hover_bg))
-                .child(theme_icon(icon, 13.0, fg, windows_theme))
-                .child(div().text_xs().text_color(fg).child(label))
-                .on_mouse_down(MouseButton::Left, |_, window, cx| {
-                    window.prevent_default();
-                    cx.stop_propagation();
-                })
-                .on_click(move |_, _, cx| {
-                    cx.stop_propagation();
-                    view.update(cx, |this, cx| {
-                        this.activate_tab(pane_id);
-                        this.action_bar_new_open = false;
-                        on_click(this, cx);
-                        cx.notify();
-                    });
-                })
-        };
+        let new_file_btn = action_btn(
+            format!("ab-new-file-{}", pane_id.0),
+            AtlasIcon::File,
+            "New File",
+            muted,
+            fg,
+            Box::new(|this, _| {
+                this.process_actions(vec![Action::CreateFileFocused]);
+            }),
+        );
 
         let mut bar = h_flex()
             .id(SharedString::from(format!("action-bar-{}", pane_id.0)))
@@ -1591,25 +1568,8 @@ impl App {
             .on_mouse_down(MouseButton::Left, |_, _, cx| {
                 cx.stop_propagation();
             })
-            .child(pill_plus_btn)
-            .when(new_open, |b| {
-                b.child(text_action_btn(
-                    format!("ab-new-folder-{}", pane_id.0),
-                    AtlasIcon::Folder,
-                    "New Folder",
-                    Box::new(|this, _| {
-                        this.process_actions(vec![Action::CreateFolderFocused]);
-                    }),
-                ))
-                .child(text_action_btn(
-                    format!("ab-new-file-{}", pane_id.0),
-                    AtlasIcon::File,
-                    "New File",
-                    Box::new(|this, _| {
-                        this.process_actions(vec![Action::CreateFileFocused]);
-                    }),
-                ))
-            });
+            .child(new_folder_btn)
+            .child(new_file_btn);
 
         if has_clipboard {
             if let Some(dest) = fs_dir {
